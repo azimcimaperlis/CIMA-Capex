@@ -1,28 +1,78 @@
 {
+ "versi": 3,
  "phases": [
   {
-   "id": "p1",
-   "nama": "Cipta",
+   "id": "l_user",
+   "nama": "Pengguna (User)",
+   "sub": "sedia dokumen, nilai teknikal, laksana",
    "warna": 0,
-   "w": 300
+   "w": 250
   },
   {
-   "id": "p2",
-   "nama": "Nilai",
-   "warna": 1,
-   "w": 300
+   "id": "l_hod",
+   "nama": "Ketua jabatan / PM",
+   "sub": "sokong, tandatangan WSA",
+   "warna": 4,
+   "w": 250
   },
   {
-   "id": "p3",
-   "nama": "Lulus",
+   "id": "l_dal",
+   "nama": "Pelulus DAL",
+   "sub": "lulus ikut had RM",
+   "warna": 5,
+   "w": 250
+  },
+  {
+   "id": "l_proc",
+   "nama": "Perolehan",
+   "sub": "PR, RFQ, nilai komersial, LOA, PO",
    "warna": 2,
-   "w": 300
+   "w": 250
   },
   {
-   "id": "p4",
-   "nama": "Laksana",
+   "id": "l_fin",
+   "nama": "Kewangan",
+   "sub": "vote no, bajet, bayaran",
    "warna": 3,
-   "w": 300
+   "w": 250
+  }
+ ],
+ "rows": [
+  {
+   "id": "r1",
+   "nama": "Perancangan",
+   "sub": "Green Form, MP, RFA",
+   "h": 300
+  },
+  {
+   "id": "r2",
+   "nama": "Kelulusan Capex",
+   "sub": "DAL + Vote No",
+   "h": 194
+  },
+  {
+   "id": "r3",
+   "nama": "WSA & PR",
+   "sub": "spec kerja, PR",
+   "h": 124
+  },
+  {
+   "id": "r4",
+   "nama": "Sebut harga & penilaian",
+   "sub": "RFQ/RFT, Tech, Comm, Nego",
+   "h": 332
+  },
+  {
+   "id": "r5",
+   "nama": "Anugerah & PO",
+   "sub": "Award, LOA, PO",
+   "h": 228
+  },
+  {
+   "id": "r6",
+   "nama": "Pelaksanaan & tutup",
+   "sub": "kerja, commissioning, bayaran",
+   "h": 300
   }
  ],
  "nodes": [
@@ -30,391 +80,657 @@
    "id": "mula",
    "jenis": "mula",
    "nama": "Mula",
-   "x": 122,
-   "y": 60
+   "x": 247,
+   "y": 80
   },
   {
-   "id": "s1",
+   "id": "a1",
+   "kod": "A1",
    "jenis": "langkah",
-   "nama": "Hantar cadangan CAPEX",
+   "nama": "Green Form / RFI / Budgetary",
    "userId": "@pemohon",
    "jabatan": "",
-   "sla": null,
-   "x": 45,
-   "y": 150
+   "sla": 14,
+   "keputusan": false,
+   "x": 170,
+   "y": 156
   },
   {
-   "id": "s2",
+   "id": "a2",
+   "kod": "A2",
    "jenis": "langkah",
-   "nama": "Semakan Ketua Jabatan",
-   "userId": "@ketua",
+   "nama": "MP / RFA Preparation",
+   "userId": "@pemohon",
    "jabatan": "",
-   "sla": 3,
-   "x": 45,
-   "y": 298
+   "sla": 14,
+   "keputusan": false,
+   "x": 170,
+   "y": 260
   },
   {
-   "id": "s3",
-   "jenis": "langkah",
-   "nama": "Semakan teknikal",
-   "userId": "u9",
-   "jabatan": "",
-   "sla": 5,
-   "x": 345,
-   "y": 150
-  },
-  {
-   "id": "s4",
-   "jenis": "langkah",
-   "nama": "Semakan kewangan & bajet",
-   "userId": "u10",
-   "jabatan": "",
-   "sla": 5,
-   "x": 345,
-   "y": 298
-  },
-  {
-   "id": "s5",
+   "id": "g1",
+   "kod": "G1",
    "jenis": "matriks",
-   "nama": "Kelulusan ikut matriks",
-   "userId": "",
-   "jabatan": "",
-   "sla": 5,
-   "x": 645,
-   "y": 150
-  },
-  {
-   "id": "s6",
-   "jenis": "langkah",
-   "nama": "Perolehan (PR/PO)",
-   "userId": "u11",
-   "jabatan": "",
-   "sla": 21,
-   "x": 945,
-   "y": 150
-  },
-  {
-   "id": "s7",
-   "jenis": "langkah",
-   "nama": "Pelaksanaan projek",
-   "userId": "u17",
-   "jabatan": "",
-   "sla": null,
-   "x": 945,
-   "y": 298
-  },
-  {
-   "id": "s8",
-   "jenis": "langkah",
-   "nama": "Tutup & permodalan aset",
-   "userId": "u12",
-   "jabatan": "",
-   "sla": 10,
-   "x": 945,
-   "y": 446
-  },
-  {
-   "id": "t_selesai",
-   "jenis": "tamat",
-   "hasil": "selesai",
-   "nama": "Ditutup",
-   "x": 970,
-   "y": 594
+   "nama": "Kelulusan Capex (DAL)",
+   "sla": 7,
+   "x": 665,
+   "y": 384
   },
   {
    "id": "t_tolak",
    "jenis": "tamat",
    "hasil": "ditolak",
    "nama": "Ditolak",
-   "x": 670,
-   "y": 348
+   "x": 445,
+   "y": 394
+  },
+  {
+   "id": "t_kiv",
+   "jenis": "tamat",
+   "hasil": "digantung",
+   "nama": "KIV / Ditangguh",
+   "x": 445,
+   "y": 454
+  },
+  {
+   "id": "v1",
+   "kod": "V1",
+   "jenis": "langkah",
+   "nama": "Daftar Vote No",
+   "userId": "u10",
+   "jabatan": "",
+   "sla": 3,
+   "keputusan": false,
+   "x": 1170,
+   "y": 384
+  },
+  {
+   "id": "b1",
+   "kod": "B1",
+   "jenis": "langkah",
+   "nama": "WSA Preparation",
+   "userId": "@pemohon",
+   "jabatan": "",
+   "sla": 14,
+   "keputusan": false,
+   "x": 170,
+   "y": 578
+  },
+  {
+   "id": "b2",
+   "kod": "B2",
+   "jenis": "langkah",
+   "nama": "WSA Signing",
+   "userId": "@ketua",
+   "jabatan": "",
+   "sla": 7,
+   "keputusan": false,
+   "x": 420,
+   "y": 578
+  },
+  {
+   "id": "g2",
+   "kod": "G2",
+   "jenis": "langkah",
+   "nama": "PR Created (Vote + WSA)",
+   "userId": "u11",
+   "jabatan": "",
+   "sla": 3,
+   "keputusan": true,
+   "x": 920,
+   "y": 578
+  },
+  {
+   "id": "c1",
+   "kod": "C1",
+   "jenis": "langkah",
+   "nama": "RFQ / RFT",
+   "userId": "u11",
+   "jabatan": "",
+   "sla": 21,
+   "keputusan": false,
+   "x": 920,
+   "y": 702
+  },
+  {
+   "id": "c2",
+   "kod": "C2",
+   "jenis": "langkah",
+   "nama": "Technical Evaluation",
+   "userId": "@pemohon",
+   "jabatan": "",
+   "sla": 10,
+   "keputusan": true,
+   "x": 170,
+   "y": 702
+  },
+  {
+   "id": "c3",
+   "kod": "C3",
+   "jenis": "langkah",
+   "nama": "Commercial Evaluation",
+   "userId": "u11",
+   "jabatan": "",
+   "sla": 7,
+   "keputusan": false,
+   "x": 920,
+   "y": 806
+  },
+  {
+   "id": "c4",
+   "kod": "C4",
+   "jenis": "langkah",
+   "nama": "Nego / SOQ",
+   "userId": "u11",
+   "jabatan": "",
+   "sla": 7,
+   "keputusan": false,
+   "x": 920,
+   "y": 910
+  },
+  {
+   "id": "c5",
+   "kod": "C5",
+   "jenis": "matriks",
+   "nama": "Award (DAL)",
+   "sla": 7,
+   "x": 665,
+   "y": 1034
+  },
+  {
+   "id": "c6",
+   "kod": "C6",
+   "jenis": "langkah",
+   "nama": "LOA",
+   "userId": "u11",
+   "jabatan": "",
+   "sla": 5,
+   "keputusan": false,
+   "x": 920,
+   "y": 1034
+  },
+  {
+   "id": "c7",
+   "kod": "C7",
+   "jenis": "langkah",
+   "nama": "PO Issued",
+   "userId": "u11",
+   "jabatan": "",
+   "sla": 3,
+   "keputusan": false,
+   "x": 920,
+   "y": 1138
+  },
+  {
+   "id": "d1",
+   "kod": "D1",
+   "jenis": "langkah",
+   "nama": "Start Work / Delivery",
+   "userId": "@pemohon",
+   "jabatan": "",
+   "sla": null,
+   "keputusan": false,
+   "x": 170,
+   "y": 1262
+  },
+  {
+   "id": "d2",
+   "kod": "D2",
+   "jenis": "langkah",
+   "nama": "Commissioning / Handover",
+   "userId": "@pemohon",
+   "jabatan": "",
+   "sla": 14,
+   "keputusan": true,
+   "x": 170,
+   "y": 1366
+  },
+  {
+   "id": "d3",
+   "kod": "D3",
+   "jenis": "langkah",
+   "nama": "Payment & Capitalisation",
+   "userId": "u12",
+   "jabatan": "",
+   "sla": 30,
+   "keputusan": false,
+   "x": 1170,
+   "y": 1366
+  },
+  {
+   "id": "t_selesai",
+   "jenis": "tamat",
+   "hasil": "selesai",
+   "nama": "Ditutup",
+   "x": 1195,
+   "y": 1470
   }
  ],
  "edges": [
   {
    "id": "e1",
    "from": "mula",
-   "to": "s1",
+   "to": "a1",
    "jenis": "lulus",
+   "label": "",
    "min": null,
    "max": null
   },
   {
    "id": "e2",
-   "from": "s1",
-   "to": "s2",
+   "from": "a1",
+   "to": "a2",
    "jenis": "lulus",
+   "label": "",
    "min": null,
    "max": null
   },
   {
    "id": "e3",
-   "from": "s2",
-   "to": "s3",
+   "from": "a2",
+   "to": "g1",
    "jenis": "lulus",
+   "label": "",
    "min": null,
    "max": null
   },
   {
    "id": "e4",
-   "from": "s3",
-   "to": "s4",
+   "from": "g1",
+   "to": "v1",
    "jenis": "lulus",
+   "label": "",
    "min": null,
    "max": null
   },
   {
    "id": "e5",
-   "from": "s4",
-   "to": "s5",
-   "jenis": "lulus",
+   "from": "g1",
+   "to": "a2",
+   "jenis": "kembali",
+   "label": "Semak semula",
    "min": null,
    "max": null
   },
   {
    "id": "e6",
-   "from": "s5",
-   "to": "s6",
-   "jenis": "lulus",
+   "from": "g1",
+   "to": "t_tolak",
+   "jenis": "tolak",
+   "label": "",
    "min": null,
    "max": null
   },
   {
    "id": "e7",
-   "from": "s6",
-   "to": "s7",
-   "jenis": "lulus",
+   "from": "g1",
+   "to": "t_kiv",
+   "jenis": "tolak",
+   "label": "KIV",
    "min": null,
    "max": null
   },
   {
    "id": "e8",
-   "from": "s7",
-   "to": "s8",
-   "jenis": "lulus",
+   "from": "a1",
+   "to": "b1",
+   "jenis": "data",
+   "label": "WSA boleh mula awal",
    "min": null,
    "max": null
   },
   {
    "id": "e9",
-   "from": "s8",
-   "to": "t_selesai",
+   "from": "v1",
+   "to": "b1",
    "jenis": "lulus",
+   "label": "",
    "min": null,
    "max": null
   },
   {
    "id": "e10",
-   "from": "s2",
-   "to": "t_tolak",
-   "jenis": "tolak",
+   "from": "b1",
+   "to": "b2",
+   "jenis": "lulus",
+   "label": "",
    "min": null,
    "max": null
   },
   {
    "id": "e11",
-   "from": "s3",
-   "to": "t_tolak",
-   "jenis": "tolak",
+   "from": "b2",
+   "to": "b1",
+   "jenis": "kembali",
+   "label": "Pinda spec",
    "min": null,
    "max": null
   },
   {
    "id": "e12",
-   "from": "s4",
-   "to": "t_tolak",
-   "jenis": "tolak",
+   "from": "b2",
+   "to": "g2",
+   "jenis": "lulus",
+   "label": "",
    "min": null,
    "max": null
   },
   {
    "id": "e13",
-   "from": "s5",
-   "to": "t_tolak",
-   "jenis": "tolak",
+   "from": "g2",
+   "to": "c1",
+   "jenis": "lulus",
+   "label": "",
    "min": null,
    "max": null
   },
   {
    "id": "e14",
-   "from": "s2",
-   "to": "s1",
+   "from": "g2",
+   "to": "b1",
    "jenis": "kembali",
+   "label": "Tak lengkap",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e15",
+   "from": "c1",
+   "to": "c2",
+   "jenis": "lulus",
+   "label": "",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e16",
+   "from": "c2",
+   "to": "c3",
+   "jenis": "lulus",
+   "label": "",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e17",
+   "from": "c2",
+   "to": "c1",
+   "jenis": "kembali",
+   "label": "Re-tender",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e18",
+   "from": "c3",
+   "to": "c4",
+   "jenis": "lulus",
+   "label": "",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e19",
+   "from": "c4",
+   "to": "c5",
+   "jenis": "lulus",
+   "label": "",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e20",
+   "from": "c5",
+   "to": "c4",
+   "jenis": "kembali",
+   "label": "Nego semula",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e21",
+   "from": "c5",
+   "to": "c6",
+   "jenis": "lulus",
+   "label": "",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e22",
+   "from": "c6",
+   "to": "c7",
+   "jenis": "lulus",
+   "label": "",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e23",
+   "from": "c7",
+   "to": "d1",
+   "jenis": "lulus",
+   "label": "",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e24",
+   "from": "c7",
+   "to": "d3",
+   "jenis": "data",
+   "label": "Komitmen PO",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e25",
+   "from": "d1",
+   "to": "d2",
+   "jenis": "lulus",
+   "label": "",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e26",
+   "from": "d2",
+   "to": "d1",
+   "jenis": "kembali",
+   "label": "Defect",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e27",
+   "from": "d2",
+   "to": "d3",
+   "jenis": "lulus",
+   "label": "",
+   "min": null,
+   "max": null
+  },
+  {
+   "id": "e28",
+   "from": "d3",
+   "to": "t_selesai",
+   "jenis": "lulus",
+   "label": "",
    "min": null,
    "max": null
   }
  ],
  "users": [
   {
+   "emel": "",
    "id": "u1",
-   "nama": "Ahmad Faiz",
+   "jabatan": "Kuari",
    "jawatan": "Eksekutif Kuari",
-   "jabatan": "Kuari",
-   "emel": ""
+   "nama": "Ahmad Faiz"
   },
   {
+   "emel": "",
    "id": "u2",
-   "nama": "Mohd Hafiz",
-   "jawatan": "Ketua Jabatan Kuari",
    "jabatan": "Kuari",
-   "emel": ""
+   "jawatan": "Ketua Jabatan Kuari",
+   "nama": "Mohd Hafiz"
   },
   {
+   "emel": "",
    "id": "u3",
-   "nama": "Rajesh Kumar",
-   "jawatan": "Ketua Jabatan Elektrik",
    "jabatan": "Elektrik",
-   "emel": ""
+   "jawatan": "Ketua Jabatan Elektrik",
+   "nama": "Rajesh Kumar"
   },
   {
+   "emel": "",
    "id": "u4",
-   "nama": "Zulkifli Hassan",
-   "jawatan": "Ketua Jabatan Mekanikal",
    "jabatan": "Mekanikal",
-   "emel": ""
+   "jawatan": "Ketua Jabatan Mekanikal",
+   "nama": "Zulkifli Hassan"
   },
   {
+   "emel": "",
    "id": "u5",
-   "nama": "Lim Wei Jie",
-   "jawatan": "Ketua Jabatan Pengeluaran",
    "jabatan": "Pengeluaran",
-   "emel": ""
+   "jawatan": "Ketua Jabatan Pengeluaran",
+   "nama": "Lim Wei Jie"
   },
   {
+   "emel": "",
    "id": "u6",
-   "nama": "Tan Boon Huat",
-   "jawatan": "Ketua Jabatan Utiliti",
    "jabatan": "Utiliti",
-   "emel": ""
+   "jawatan": "Ketua Jabatan Utiliti",
+   "nama": "Tan Boon Huat"
   },
   {
+   "emel": "",
    "id": "u7",
-   "nama": "Nurul Huda",
+   "jabatan": "HSE",
    "jawatan": "Ketua Jabatan HSE",
-   "jabatan": "HSE",
-   "emel": ""
+   "nama": "Nurul Huda"
   },
   {
+   "emel": "",
    "id": "u8",
-   "nama": "Siti Aminah",
-   "jawatan": "Pegawai HSE",
    "jabatan": "HSE",
-   "emel": ""
+   "jawatan": "Pegawai HSE",
+   "nama": "Siti Aminah"
   },
   {
+   "emel": "",
    "id": "u9",
-   "nama": "Kamal Ariffin",
+   "jabatan": "Kejuruteraan",
    "jawatan": "Jurutera Kanan Projek",
-   "jabatan": "Kejuruteraan",
-   "emel": ""
+   "nama": "Kamal Ariffin"
   },
   {
+   "emel": "",
    "id": "u10",
-   "nama": "Farah Nadia",
+   "jabatan": "Kewangan",
    "jawatan": "Pengawal Kewangan",
-   "jabatan": "Kewangan",
-   "emel": ""
+   "nama": "Farah Nadia"
   },
   {
+   "emel": "",
    "id": "u11",
-   "nama": "Hazwan Rahim",
-   "jawatan": "Eksekutif Perolehan",
    "jabatan": "Perolehan",
-   "emel": ""
+   "jawatan": "Eksekutif Perolehan",
+   "nama": "Hazwan Rahim"
   },
   {
+   "emel": "",
    "id": "u12",
-   "nama": "Lee Mei Ling",
-   "jawatan": "Akauntan Aset",
    "jabatan": "Kewangan",
-   "emel": ""
+   "jawatan": "Akauntan Aset",
+   "nama": "Lee Mei Ling"
   },
   {
+   "emel": "",
    "id": "u13",
-   "nama": "Azlan Shah",
+   "jabatan": "Pengurusan",
    "jawatan": "Pengurus Loji",
-   "jabatan": "Pengurusan",
-   "emel": ""
+   "nama": "Azlan Shah"
   },
   {
+   "emel": "",
    "id": "u14",
-   "nama": "Roslan Ismail",
+   "jabatan": "Pengurusan",
    "jawatan": "Pengurus Besar (GM)",
-   "jabatan": "Pengurusan",
-   "emel": ""
+   "nama": "Roslan Ismail"
   },
   {
+   "emel": "",
    "id": "u15",
-   "nama": "Chong Kar Wai",
+   "jabatan": "Pengurusan",
    "jawatan": "CFO",
-   "jabatan": "Pengurusan",
-   "emel": ""
+   "nama": "Chong Kar Wai"
   },
   {
+   "emel": "",
    "id": "u16",
-   "nama": "Hamidah Yusof",
-   "jawatan": "CEO",
    "jabatan": "Pengurusan",
-   "emel": ""
+   "jawatan": "CEO",
+   "nama": "Hamidah Yusof"
   },
   {
+   "emel": "",
    "id": "u17",
-   "nama": "Daniel Raj",
-   "jawatan": "Pengurus Projek",
    "jabatan": "Kejuruteraan",
-   "emel": ""
+   "jawatan": "Pengurus Projek",
+   "nama": "Daniel Raj"
   }
  ],
  "depts": [
   {
-   "nama": "Elektrik",
+   "bajet": 1600000,
    "ketuaId": "u3",
-   "bajet": 1600000
+   "nama": "Elektrik"
   },
   {
-   "nama": "Mekanikal",
+   "bajet": 900000,
    "ketuaId": "u4",
-   "bajet": 900000
+   "nama": "Mekanikal"
   },
   {
-   "nama": "Kuari",
+   "bajet": 700000,
    "ketuaId": "u2",
-   "bajet": 700000
+   "nama": "Kuari"
   },
   {
-   "nama": "Pengeluaran",
+   "bajet": 1200000,
    "ketuaId": "u5",
-   "bajet": 1200000
+   "nama": "Pengeluaran"
   },
   {
-   "nama": "Utiliti",
+   "bajet": 450000,
    "ketuaId": "u6",
-   "bajet": 450000
+   "nama": "Utiliti"
   },
   {
-   "nama": "HSE",
+   "bajet": 1500000,
    "ketuaId": "u7",
-   "bajet": 1500000
+   "nama": "HSE"
   },
   {
-   "nama": "Kejuruteraan",
+   "bajet": 0,
    "ketuaId": "u9",
-   "bajet": 0
+   "nama": "Kejuruteraan"
   },
   {
-   "nama": "Kewangan",
+   "bajet": 0,
    "ketuaId": "u10",
-   "bajet": 0
+   "nama": "Kewangan"
   },
   {
-   "nama": "Perolehan",
+   "bajet": 0,
    "ketuaId": "u11",
-   "bajet": 0
+   "nama": "Perolehan"
   },
   {
-   "nama": "Pengurusan",
+   "bajet": 0,
    "ketuaId": "u13",
-   "bajet": 0
+   "nama": "Pengurusan"
   }
  ],
  "matrix": [

@@ -80,7 +80,17 @@ main{max-width:1440px;margin:0 auto;padding-block:16px 40px;padding-left:max(20p
 .world{position:absolute;left:0;top:0;transform-origin:0 0}
 .lane-bg{position:absolute;top:0;background:color-mix(in srgb,var(--pc) 7%,var(--surface));border-right:1px solid color-mix(in srgb,var(--pc) 28%,var(--border))}
 .lane-bg:first-child{border-left:1px solid color-mix(in srgb,var(--pc) 28%,var(--border))}
-.lane-hd{position:absolute;top:0;left:0;right:0;height:40px;background:var(--pc);color:#fff;font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px}
+.lane-hd{position:absolute;top:0;left:0;right:0;height:64px;border-top:4px solid var(--pc);background:color-mix(in srgb,var(--pc) 12%,var(--surface));border-bottom:1px solid var(--border);padding:8px 14px;display:flex;flex-direction:column;justify-content:center;gap:1px;overflow:hidden}
+.lane-hd b{color:var(--pc);font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane-hd small{color:var(--text-2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gut{position:absolute;left:0;top:0;background:var(--surface-2);border-right:1px solid var(--border)}
+.gut-hd{position:absolute;left:0;top:0;height:64px;display:flex;align-items:center;padding:0 16px;font-size:12px;letter-spacing:.08em;color:var(--text-2);border-bottom:1px solid var(--border)}
+.row-bg{position:absolute;left:0;border-top:1px dashed var(--border);pointer-events:none}
+.row-lb{position:absolute;left:0;padding:14px 12px 0 16px;font-size:13px;display:grid;gap:4px;align-content:start;justify-items:start}
+.row-lb .no{width:24px;height:24px;border-radius:50%;background:var(--text);color:var(--surface);display:grid;place-items:center;font-weight:700;font-size:12px}
+.row-lb small{color:var(--text-2);font-size:11px;line-height:1.3}
+.edit .row-lb{cursor:pointer}
+.edit .row-lb:hover span:not(.no){color:var(--brand)}
 .edit .lane-hd{cursor:pointer}
 .lane-rs{position:absolute;top:0;right:-6px;width:12px;bottom:0;cursor:col-resize;z-index:2}
 .lane-rs::after{content:"";position:absolute;left:5px;top:44px;bottom:8px;width:2px;border-radius:1px;background:transparent}
@@ -91,12 +101,26 @@ svg.edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .ep.tolak{stroke:var(--crit);stroke-dasharray:7 5}
 .ep.kembali{stroke:var(--warn);stroke-dasharray:7 5}
 .ep.temp{stroke:var(--brand);stroke-dasharray:4 4}
+.ep.data{stroke:var(--brand);stroke-dasharray:2 4}
 .hit{stroke:transparent;stroke-width:16;fill:none;pointer-events:stroke;cursor:pointer}
 .hit:hover+.ep{stroke-width:3}
 .elbl{position:absolute;transform:translate(-50%,-50%);font-size:11px;line-height:1.3;padding:1px 7px;border-radius:9px;background:var(--surface);border:1px solid currentColor;white-space:nowrap;z-index:1}
+.elbl.side{transform:translate(-4px,-50%)}
 .edit .elbl{cursor:pointer}
-.elbl.lulus{color:var(--text-2)} .elbl.tolak{color:var(--crit-text)} .elbl.kembali{color:var(--warn-text)}
-.nd{position:absolute;background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:7px 10px;box-shadow:var(--shadow);font-size:12px;z-index:2}
+.elbl.lulus{color:var(--text-2)} .elbl.tolak{color:var(--crit-text)} .elbl.kembali{color:var(--warn-text)} .elbl.data{color:var(--brand)}
+.nd{position:absolute;background:var(--surface);border:1.5px solid var(--border);border-left:4px solid var(--lc,var(--border));border-radius:8px;padding:7px 10px;box-shadow:var(--shadow);font-size:12px;z-index:2;transition:opacity .15s}
+.nd .hd{display:flex;gap:6px;align-items:baseline;font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden}
+.nd .hd .kod{color:var(--lc);font-weight:700;font-size:12px}
+.nd .hd .dmi{color:var(--text)}
+.nd .hd span{overflow:hidden;text-overflow:ellipsis}
+.nd .ft{display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:5px;border-top:1px solid var(--border);font-size:12px;color:var(--text-2);overflow:hidden;white-space:nowrap}
+.nd .ft b{color:var(--text);font-size:14px}
+.nd .ft .late{margin-left:auto;color:var(--crit-text);font-weight:600}
+.sd{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block;background:var(--border)}
+.sd.g{background:var(--good)} .sd.w{background:var(--warn)} .sd.c{background:var(--crit)}
+.view.m-tonjol .nd.idle{opacity:.42}
+.view.m-tonjol .nd.lt{box-shadow:0 0 0 2px var(--crit)}
+.view.m-warna .nd.langkah,.view.m-warna .nd.matriks{background:color-mix(in srgb,var(--lc) 13%,var(--surface))}
 .edit .nd{cursor:move}
 .view .nd{cursor:pointer}
 .view .nd:hover{border-color:var(--brand)}
@@ -139,6 +163,15 @@ svg.edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .flowfoot span{display:inline-flex;align-items:center;gap:6px}
 .flowfoot svg{width:28px;height:8px}
 .flowfoot b{color:var(--text)}
+.flowfoot .dm{width:9px;height:9px;border:1.5px solid var(--text-2);transform:rotate(45deg);display:inline-block}
+.flowbar{margin-left:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-weight:400;font-size:12px;color:var(--text-2)}
+.flowbar b{color:var(--text)}
+.sbar{display:inline-flex;width:110px;height:6px;border-radius:3px;overflow:hidden;background:var(--grid)}
+.sbar i{display:block;height:100%}
+.segc{display:inline-flex;border:1px solid var(--border);border-radius:16px;padding:2px;gap:2px;background:var(--surface)}
+.segc button{border:0;background:none;border-radius:14px;padding:2px 12px;cursor:pointer;color:var(--text-2);min-height:28px}
+.segc button:hover{color:var(--text)}
+.segc button.on{background:#e8590c;color:#fff}
 
 .grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
 
@@ -267,7 +300,7 @@ table.list{width:100%;border-collapse:collapse;font-size:13px;min-width:960px}
   <section class="kpis" id="kpis"></section>
 
   <section class="card">
-    <h2>Process flow kelulusan CAPEX <span class="hint">Klik kotak untuk tapis senarai · lukis di tab Reka workflow</span></h2>
+    <h2>Process flow CAPEX <div class="flowbar" id="flowbar"></div></h2>
     <div class="dgwrap" id="flow"></div>
     <div class="flowfoot" id="flowfoot"></div>
   </section>
@@ -308,12 +341,14 @@ table.list{width:100%;border-collapse:collapse;font-size:13px;min-width:960px}
 <!-- ================= SKRIN 2: REKA WORKFLOW (kanvas) ================= -->
 <main id="v-workflow" hidden>
   <section class="card">
-    <h2>Reka workflow CAPEX <span class="hint">Seret kotak untuk alih · tarik ● ke kotak lain untuk sambung · klik garisan untuk ubah · seret ruang kosong untuk gerak</span></h2>
+    <h2>Reka workflow CAPEX <span class="hint">Seret kotak untuk alih · tarik ● ke kotak lain untuk sambung · klik garisan, tajuk lajur atau nombor fasa untuk ubah · seret ruang kosong untuk gerak</span></h2>
     <div class="wtools">
       <button class="btn" id="addStep">+ Langkah</button>
       <button class="btn" id="addMx">+ Kelulusan matriks</button>
       <button class="btn" id="addEnd">+ Tamat</button>
-      <button class="btn" id="addPhase">+ Fasa</button>
+      <button class="btn" id="addPhase">+ Lajur</button>
+      <button class="btn" id="addRow">+ Baris fasa</button>
+      <button class="btn" id="wfTpl">Templat CAPEX</button>
       <span class="sp"></span>
       <span class="grp"><button class="btn" id="zOut" aria-label="Zum keluar">−</button><span id="zoomLbl" class="num">100%</span><button class="btn" id="zIn" aria-label="Zum masuk">+</button><button class="btn" id="zFit">Muat skrin</button></span>
       <button class="btn" id="wfExport">Eksport JSON</button>
@@ -367,9 +402,10 @@ table.list{width:100%;border-collapse:collapse;font-size:13px;min-width:960px}
 addEventListener('error',e=>{const t=document.getElementById('toast');if(t&&e.message&&e.message!=='Script error.'){t.textContent='Ralat: '+e.message;t.style.display='block';}});
 /* =====================================================================
    MODEL DATA (dipetakan ke SharePoint List dalam Power Apps):
-   CFG.phases -> CAPEX_Fasa    (Nama, Warna, Lebar, Susunan)
-   CFG.nodes  -> CAPEX_Langkah (Jenis: mula/langkah/matriks/tamat, Nama, Pengguna, Jabatan, SLA, Hasil, X, Y)
-   CFG.edges  -> CAPEX_Laluan  (Dari, Ke, Jenis: lulus/tolak/kembali, Min RM, Maks RM)
+   CFG.phases -> CAPEX_Lajur   (Nama, Keterangan, Warna, Lebar, Susunan) — lajur pemilik
+   CFG.rows   -> CAPEX_Fasa    (Nama, Keterangan, Tinggi, Susunan) — baris fasa
+   CFG.nodes  -> CAPEX_Langkah (Jenis: mula/langkah/matriks/tamat, Kod, Nama, Pengguna, Jabatan, SLA, Keputusan, Hasil, X, Y)
+   CFG.edges  -> CAPEX_Laluan  (Dari, Ke, Jenis: lulus/tolak/kembali/data, Label, Min RM, Maks RM)
    CFG.users  -> Office 365 Users / CAPEX_Pengguna
    CFG.depts  -> CAPEX_Jabatan (Nama, Ketua, Bajet)
    CFG.matrix -> CAPEX_Matriks (Had, Pelulus)
@@ -384,7 +420,9 @@ const uid=p=>p+Math.random().toString(36).slice(2,8);
 const PC=['#2563c9','#c85a24','#1b8a5e','#3d4b5f','#7a52cc','#9a6a0a'];
 const KATEGORI=['Penggantian aset','Keselamatan & pematuhan','Kapasiti / produktiviti','Penjimatan kos & tenaga','Alam sekitar'];
 const YEAR=TODAY.getFullYear();
-const LANE_W=300;
+const LANE_W=250, GUT=150, HEAD=64;
+/* Templat workflow CAPEX: lajur = pemilik, baris = fasa (A Perancangan → G1 DAL → B WSA/PR → C Perolehan → D Pelaksanaan) */
+const TEMPLATE={"phases":[{"id":"l_user","nama":"Pengguna (User)","sub":"sedia dokumen, nilai teknikal, laksana","warna":0,"w":250},{"id":"l_hod","nama":"Ketua jabatan / PM","sub":"sokong, tandatangan WSA","warna":4,"w":250},{"id":"l_dal","nama":"Pelulus DAL","sub":"lulus ikut had RM","warna":5,"w":250},{"id":"l_proc","nama":"Perolehan","sub":"PR, RFQ, nilai komersial, LOA, PO","warna":2,"w":250},{"id":"l_fin","nama":"Kewangan","sub":"vote no, bajet, bayaran","warna":3,"w":250}],"rows":[{"id":"r1","nama":"Perancangan","sub":"Green Form, MP, RFA","h":300},{"id":"r2","nama":"Kelulusan Capex","sub":"DAL + Vote No","h":194},{"id":"r3","nama":"WSA & PR","sub":"spec kerja, PR","h":124},{"id":"r4","nama":"Sebut harga & penilaian","sub":"RFQ/RFT, Tech, Comm, Nego","h":332},{"id":"r5","nama":"Anugerah & PO","sub":"Award, LOA, PO","h":228},{"id":"r6","nama":"Pelaksanaan & tutup","sub":"kerja, commissioning, bayaran","h":300}],"nodes":[{"id":"mula","jenis":"mula","nama":"Mula","x":247,"y":80},{"id":"a1","kod":"A1","jenis":"langkah","nama":"Green Form / RFI / Budgetary","userId":"@pemohon","jabatan":"","sla":14,"keputusan":false,"x":170,"y":156},{"id":"a2","kod":"A2","jenis":"langkah","nama":"MP / RFA Preparation","userId":"@pemohon","jabatan":"","sla":14,"keputusan":false,"x":170,"y":260},{"id":"g1","kod":"G1","jenis":"matriks","nama":"Kelulusan Capex (DAL)","sla":7,"x":665,"y":384},{"id":"t_tolak","jenis":"tamat","hasil":"ditolak","nama":"Ditolak","x":445,"y":394},{"id":"t_kiv","jenis":"tamat","hasil":"digantung","nama":"KIV / Ditangguh","x":445,"y":454},{"id":"v1","kod":"V1","jenis":"langkah","nama":"Daftar Vote No","userId":"u10","jabatan":"","sla":3,"keputusan":false,"x":1170,"y":384},{"id":"b1","kod":"B1","jenis":"langkah","nama":"WSA Preparation","userId":"@pemohon","jabatan":"","sla":14,"keputusan":false,"x":170,"y":578},{"id":"b2","kod":"B2","jenis":"langkah","nama":"WSA Signing","userId":"@ketua","jabatan":"","sla":7,"keputusan":false,"x":420,"y":578},{"id":"g2","kod":"G2","jenis":"langkah","nama":"PR Created (Vote + WSA)","userId":"u11","jabatan":"","sla":3,"keputusan":true,"x":920,"y":578},{"id":"c1","kod":"C1","jenis":"langkah","nama":"RFQ / RFT","userId":"u11","jabatan":"","sla":21,"keputusan":false,"x":920,"y":702},{"id":"c2","kod":"C2","jenis":"langkah","nama":"Technical Evaluation","userId":"@pemohon","jabatan":"","sla":10,"keputusan":true,"x":170,"y":702},{"id":"c3","kod":"C3","jenis":"langkah","nama":"Commercial Evaluation","userId":"u11","jabatan":"","sla":7,"keputusan":false,"x":920,"y":806},{"id":"c4","kod":"C4","jenis":"langkah","nama":"Nego / SOQ","userId":"u11","jabatan":"","sla":7,"keputusan":false,"x":920,"y":910},{"id":"c5","kod":"C5","jenis":"matriks","nama":"Award (DAL)","sla":7,"x":665,"y":1034},{"id":"c6","kod":"C6","jenis":"langkah","nama":"LOA","userId":"u11","jabatan":"","sla":5,"keputusan":false,"x":920,"y":1034},{"id":"c7","kod":"C7","jenis":"langkah","nama":"PO Issued","userId":"u11","jabatan":"","sla":3,"keputusan":false,"x":920,"y":1138},{"id":"d1","kod":"D1","jenis":"langkah","nama":"Start Work / Delivery","userId":"@pemohon","jabatan":"","sla":null,"keputusan":false,"x":170,"y":1262},{"id":"d2","kod":"D2","jenis":"langkah","nama":"Commissioning / Handover","userId":"@pemohon","jabatan":"","sla":14,"keputusan":true,"x":170,"y":1366},{"id":"d3","kod":"D3","jenis":"langkah","nama":"Payment & Capitalisation","userId":"u12","jabatan":"","sla":30,"keputusan":false,"x":1170,"y":1366},{"id":"t_selesai","jenis":"tamat","hasil":"selesai","nama":"Ditutup","x":1195,"y":1470}],"edges":[{"id":"e1","from":"mula","to":"a1","jenis":"lulus","label":"","min":null,"max":null},{"id":"e2","from":"a1","to":"a2","jenis":"lulus","label":"","min":null,"max":null},{"id":"e3","from":"a2","to":"g1","jenis":"lulus","label":"","min":null,"max":null},{"id":"e4","from":"g1","to":"v1","jenis":"lulus","label":"","min":null,"max":null},{"id":"e5","from":"g1","to":"a2","jenis":"kembali","label":"Semak semula","min":null,"max":null},{"id":"e6","from":"g1","to":"t_tolak","jenis":"tolak","label":"","min":null,"max":null},{"id":"e7","from":"g1","to":"t_kiv","jenis":"tolak","label":"KIV","min":null,"max":null},{"id":"e8","from":"a1","to":"b1","jenis":"data","label":"WSA boleh mula awal","min":null,"max":null},{"id":"e9","from":"v1","to":"b1","jenis":"lulus","label":"","min":null,"max":null},{"id":"e10","from":"b1","to":"b2","jenis":"lulus","label":"","min":null,"max":null},{"id":"e11","from":"b2","to":"b1","jenis":"kembali","label":"Pinda spec","min":null,"max":null},{"id":"e12","from":"b2","to":"g2","jenis":"lulus","label":"","min":null,"max":null},{"id":"e13","from":"g2","to":"c1","jenis":"lulus","label":"","min":null,"max":null},{"id":"e14","from":"g2","to":"b1","jenis":"kembali","label":"Tak lengkap","min":null,"max":null},{"id":"e15","from":"c1","to":"c2","jenis":"lulus","label":"","min":null,"max":null},{"id":"e16","from":"c2","to":"c3","jenis":"lulus","label":"","min":null,"max":null},{"id":"e17","from":"c2","to":"c1","jenis":"kembali","label":"Re-tender","min":null,"max":null},{"id":"e18","from":"c3","to":"c4","jenis":"lulus","label":"","min":null,"max":null},{"id":"e19","from":"c4","to":"c5","jenis":"lulus","label":"","min":null,"max":null},{"id":"e20","from":"c5","to":"c4","jenis":"kembali","label":"Nego semula","min":null,"max":null},{"id":"e21","from":"c5","to":"c6","jenis":"lulus","label":"","min":null,"max":null},{"id":"e22","from":"c6","to":"c7","jenis":"lulus","label":"","min":null,"max":null},{"id":"e23","from":"c7","to":"d1","jenis":"lulus","label":"","min":null,"max":null},{"id":"e24","from":"c7","to":"d3","jenis":"data","label":"Komitmen PO","min":null,"max":null},{"id":"e25","from":"d1","to":"d2","jenis":"lulus","label":"","min":null,"max":null},{"id":"e26","from":"d2","to":"d1","jenis":"kembali","label":"Defect","min":null,"max":null},{"id":"e27","from":"d2","to":"d3","jenis":"lulus","label":"","min":null,"max":null},{"id":"e28","from":"d3","to":"t_selesai","jenis":"lulus","label":"","min":null,"max":null}]};
 const $=id=>document.getElementById(id);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -395,14 +433,20 @@ function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';cle
 
 let CFG, DATA=[];
 const mulaNode=()=>({id:'mula',jenis:'mula',nama:'Mula',x:122,y:60});
-const emptyCfg=()=>({phases:[],nodes:[mulaNode()],edges:[],users:[],depts:[],matrix:[{had:null,userId:''}]});
+const emptyCfg=()=>({...clone(TEMPLATE),users:[],depts:[],matrix:[{had:null,userId:''}]});
 
 /* Tukar format lama (senarai langkah ikut fasa) kepada kanvas (kotak + garisan) */
 function migrate(c){
   if(!c||!Array.isArray(c.phases)||!Array.isArray(c.users)||!Array.isArray(c.depts)||!Array.isArray(c.matrix)||!c.matrix.length) return null;
   if(Array.isArray(c.nodes)&&Array.isArray(c.edges)){
-    c.phases.forEach(p=>{p.w=p.w||LANE_W;});
+    c.phases.forEach(p=>{p.w=p.w||LANE_W;p.sub=p.sub||'';});
     if(!c.nodes.some(n=>n.jenis==='mula')) c.nodes.unshift(mulaNode());
+    c.edges.forEach(e=>{if(e.label==null)e.label='';});
+    if(!Array.isArray(c.rows)||!c.rows.length){
+      c.nodes.forEach(n=>{n.x+=GUT;n.y+=24;});
+      const maxY=Math.max(0,...c.nodes.map(n=>n.y+160));
+      c.rows=[{id:uid('r'),nama:'Aliran',sub:'',h:Math.max(360,maxY-HEAD)}];
+    }
     return c;
   }
   if(!Array.isArray(c.steps)) return null;
@@ -425,7 +469,7 @@ function migrate(c){
     for(let i=1;i<=endI;i++) E(ord[i].id,'t_tolak','tolak');
     if(ord.length>1) E(ord[1].id,ord[0].id,'kembali');
   }
-  return {phases,nodes,edges,users:c.users,depts:c.depts,matrix:c.matrix};
+  return migrate({phases,nodes,edges,users:c.users,depts:c.depts,matrix:c.matrix});
 }
 
 /* ===== Enjin workflow (graf) ===== */
@@ -477,7 +521,7 @@ const isLulusTx=h=>/lulus/i.test(h.tindakan);
 function passedMatrix(it){const L=levels(it.nilai).length;return it.sejarah.some(h=>{const n=N(h.stepId);return n&&n.jenis==='matriks'&&h.sub===L-1&&isLulusTx(h);});}
 const hasMatrix=()=>CFG.nodes.some(n=>n.jenis==='matriks');
 function isApproved(it){if(it.status==='SELESAI')return true;if(it.status!=='AKTIF')return false;return hasMatrix()&&passedMatrix(it);}
-function inApproval(it){if(it.status!=='AKTIF'||isApproved(it))return false;const {node}=ctx(it),f=firstNode(it.nilai);return !!node&&(!f||node.id!==f.id);}
+function inApproval(it){if(it.status!=='AKTIF'||isApproved(it))return false;const {node}=ctx(it);return !!node&&node.jenis==='matriks';}
 const HASIL_STATUS={selesai:'SELESAI',ditolak:'DITOLAK',digantung:'DIGANTUNG'};
 const STATUS_HASIL={SELESAI:'selesai',DITOLAK:'ditolak',DIGANTUNG:'digantung'};
 function tamatOf(it){
@@ -488,7 +532,7 @@ function tamatOf(it){
 function actionsFor(it){
   const {node,sub}=ctx(it); if(!node) return {};
   const internal=node.jenis==='matriks'&&sub<levels(it.nilai).length-1;
-  return {node,internal,lulus:internal?{internal:true}:pick(node.id,'lulus',it.nilai),tolak:pick(node.id,'tolak',it.nilai),kembali:pick(node.id,'kembali',it.nilai)};
+  return {node,internal,lulus:internal?{internal:true}:pick(node.id,'lulus',it.nilai),tolak:outs(node.id,'tolak').filter(e=>!hasCond(e)||condOk(e,it.nilai)),kembali:pick(node.id,'kembali',it.nilai)};
 }
 function goEdge(it,edge){
   const t=N(edge.to); if(!t) return;
@@ -533,11 +577,11 @@ async function connectStore(){
 CFG=emptyCfg();
 
 /* ===== Label ===== */
-function whoLabel(n){if(n.userId==='@pemohon')return '(Pemohon)';if(n.userId==='@ketua')return '(Ketua jabatan pemohon)';const u=U(n.userId);return u?u.nama:'(Belum ditetapkan)';}
+function whoLabel(n){if(n.jenis==='matriks')return 'ikut had RM';if(n.userId==='@pemohon')return 'Pemohon';if(n.userId==='@ketua')return 'Ketua jabatan pemohon';const u=U(n.userId);return u?u.nama:'(Belum ditetapkan)';}
 function deptLabel(n){if(n.jabatan)return n.jabatan;if(n.userId&&n.userId.startsWith('@'))return 'Jabatan pemohon';const u=U(n.userId);return u?u.jabatan:'—';}
 function hadLabel(i){const m=CFG.matrix[i],lo=i?CFG.matrix[i-1].had:0;return m.had==null?`> ${fmtRM(lo||0)}`:(lo?`${fmtRM(lo)}–${fmtRM(m.had)}`:`≤ ${fmtRM(m.had)}`);}
 function condLabel(e){if(e.min!=null&&e.max!=null)return `${fmtRM(e.min)}–${fmtRM(e.max)}`;if(e.min!=null)return `> ${fmtRM(e.min)}`;if(e.max!=null)return `≤ ${fmtRM(e.max)}`;return '';}
-const JENIS_LBL={lulus:'Lulus',tolak:'Tolak',kembali:'Kembali'};
+const JENIS_LBL={lulus:'Lulus',tolak:'Tolak',kembali:'Kembali',data:'Data'};
 
 /* ===== Navigasi skrin ===== */
 const VIEWS=['dashboard','workflow','pengguna'];
@@ -557,80 +601,107 @@ document.querySelectorAll('a[href="#pengguna"]').forEach(a=>a.onclick=e=>{e.prev
 function render(){ if(VIEW==='dashboard') renderDash(); else if(VIEW==='workflow') renderCanvas(); else renderSettings(); }
 
 /* =================== KANVAS (dikongsi: paparan & editor) =================== */
-function laneLayout(){let x=0;return CFG.phases.map(p=>{const r={p,x,w:p.w||LANE_W};x+=r.w;return r;});}
+function laneLayout(){let x=GUT;return CFG.phases.map(p=>{const r={p,x,w:p.w||LANE_W};x+=r.w;return r;});}
+function rowLayout(){let y=HEAD;return (CFG.rows||[]).map(r=>{const o={r,y,h:r.h||200};y+=o.h;return o;});}
+function rowAt(y){const R=rowLayout();if(!R.length)return null;return R.find(o=>y>=o.y&&y<o.y+o.h)||(y<HEAD?R[0]:R[R.length-1]);}
 function size(n,mode){
   const v=mode==='view';
   if(n.jenis==='mula') return [56,56];
   if(n.jenis==='tamat') return [160,44];
-  if(n.jenis==='matriks') return [220,50+20*CFG.matrix.length+(v?28:0)];
-  return [210,80+(v?28:0)];
+  if(n.jenis==='matriks') return [220,52+22*CFG.matrix.length+(v?32:0)];
+  return [210,86];
 }
 function dims(mode){
-  const L=laneLayout(); let W=L.length?L[L.length-1].x+L[L.length-1].w:0, H=440;
-  CFG.nodes.forEach(n=>{const [w,h]=size(n,mode);W=Math.max(W,n.x+w+40);H=Math.max(H,n.y+h+60);});
-  return {L,W:Math.max(W,600),H};
+  const L=laneLayout(), R=rowLayout();
+  let W=L.length?L[L.length-1].x+L[L.length-1].w:GUT, H=R.length?R[R.length-1].y+R[R.length-1].h:440;
+  CFG.nodes.forEach(n=>{const [w,h]=size(n,mode);W=Math.max(W,n.x+w+20);H=Math.max(H,n.y+h+20);});
+  return {L,R,W:Math.max(W,600),H};
 }
 function laneAt(x){const L=laneLayout();if(!L.length)return null;return L.find(r=>x>=r.x&&x<r.x+r.w)||(x<0?L[0]:L[L.length-1]);}
 const phaseOfNode=n=>{const [w]=size(n,'edit');const r=laneAt(n.x+w/2);return r?r.p:null;};
+function rpath(pts,side){
+  const p=pts.filter((q,i)=>!i||Math.abs(q.x-pts[i-1].x)+Math.abs(q.y-pts[i-1].y)>0.5);
+  let d=`M${p[0].x},${p[0].y}`;
+  for(let i=1;i<p.length-1;i++){
+    const a=p[i-1],b=p[i],c=p[i+1],l1=Math.hypot(b.x-a.x,b.y-a.y),l2=Math.hypot(c.x-b.x,c.y-b.y),r=Math.min(8,l1/2,l2/2);
+    const s1={x:b.x-(b.x-a.x)/l1*r,y:b.y-(b.y-a.y)/l1*r},s2={x:b.x+(c.x-b.x)/l2*r,y:b.y+(c.y-b.y)/l2*r};
+    d+=` L${s1.x},${s1.y} Q${b.x},${b.y} ${s2.x},${s2.y}`;
+  }
+  const z=p[p.length-1]; d+=` L${z.x},${z.y}`;
+  const k=Math.max(0,Math.floor((p.length-1)/2)),m1=p[k],m2=p[Math.min(k+1,p.length-1)];
+  return {d,m:{x:(m1.x+m2.x)/2,y:(m1.y+m2.y)/2},side:!!side};
+}
+/* Laluan ortogon (siku bulat): turun/naik atau kiri/kanan; gelung ulang & data dalam lajur sama melalui sisi */
 function anchors(e,mode){
   const a=N(e.from),b=N(e.to); if(!a||!b) return null;
   const [aw,ah]=size(a,mode),[bw,bh]=size(b,mode);
-  const ac={x:a.x+aw/2,y:a.y+ah/2},bc={x:b.x+bw/2,y:b.y+bh/2},dx=bc.x-ac.x,dy=bc.y-ac.y;
-  let p0,p3,n0,n3;
-  if(e.jenis==='kembali'){if(Math.abs(dx)<Math.max(aw,bw)/2){p0={x:a.x,y:ac.y};p3={x:b.x,y:bc.y};n0={x:-1,y:0};n3={x:-1,y:0};}else{p0={x:ac.x,y:a.y};p3={x:bc.x,y:b.y};n0={x:0,y:-1};n3={x:0,y:-1};}}
-  else if(Math.abs(dy)>(ah+bh)/2+16&&Math.abs(dx)<Math.abs(dy)*1.6){
-    if(dy>0){p0={x:ac.x,y:a.y+ah};p3={x:bc.x,y:b.y};n0={x:0,y:1};n3={x:0,y:-1};}
-    else{p0={x:ac.x,y:a.y};p3={x:bc.x,y:b.y+bh};n0={x:0,y:-1};n3={x:0,y:1};}
+  const A={x:a.x,y:a.y,w:aw,cx:a.x+aw/2,cy:a.y+ah/2,r:a.x+aw,b:a.y+ah},B={x:b.x,y:b.y,w:bw,cx:b.x+bw/2,cy:b.y+bh/2,r:b.x+bw,b:b.y+bh};
+  const hOv=A.x<B.r&&B.x<A.r, off=14+Math.min(30,Math.abs(B.cx-A.cx)/40);
+  let pts;
+  let side=false;
+  if(e.jenis==='kembali'){
+    if(hOv){const x=Math.min(A.x,B.x)-12;pts=[{x:A.x,y:A.cy},{x,y:A.cy},{x,y:B.cy},{x:B.x,y:B.cy}];side=true;}
+    else if(B.b<A.y){const sx=A.x+A.w*0.3;pts=[{x:sx,y:A.y},{x:sx,y:B.cy},{x:B.cx>A.cx?B.x:B.r,y:B.cy}];}
+    else{const y=Math.min(A.y,B.y)-off,sx=A.x+A.w*0.3;pts=[{x:sx,y:A.y},{x:sx,y},{x:B.cx,y},{x:B.cx,y:B.y}];}
   }
-  else if(dx>=0){p0={x:a.x+aw,y:ac.y};p3={x:b.x,y:bc.y};n0={x:1,y:0};n3={x:-1,y:0};}
-  else{p0={x:a.x,y:ac.y};p3={x:b.x+bw,y:bc.y};n0={x:-1,y:0};n3={x:1,y:0};}
-  const dist=Math.hypot(p3.x-p0.x,p3.y-p0.y);
-  const d=e.jenis==='kembali'?Math.max(50,dist*0.3):Math.max(30,dist*0.4);
-  const p1={x:p0.x+n0.x*d,y:p0.y+n0.y*d},p2={x:p3.x+n3.x*d,y:p3.y+n3.y*d};
-  return {d:`M${p0.x},${p0.y} C${p1.x},${p1.y} ${p2.x},${p2.y} ${p3.x},${p3.y}`,m:{x:(p0.x+3*p1.x+3*p2.x+p3.x)/8,y:(p0.y+3*p1.y+3*p2.y+p3.y)/8}};
+  else if(e.jenis==='data'&&hOv){const x=Math.min(A.x,B.x)-12;pts=[{x:A.x,y:A.cy},{x,y:A.cy},{x,y:B.cy},{x:B.x,y:B.cy}];side=true;}
+  else if(B.y>=A.b+12){const y=B.y-Math.min(20,(B.y-A.b)/2);pts=[{x:A.cx,y:A.b},{x:A.cx,y},{x:B.cx,y},{x:B.cx,y:B.y}];}
+  else if(A.y>=B.b+12){const y=B.b+Math.min(20,(A.y-B.b)/2);pts=[{x:A.cx,y:A.y},{x:A.cx,y},{x:B.cx,y},{x:B.cx,y:B.b}];}
+  else if(B.cx>=A.cx){const mx=(A.r+B.x)/2;pts=[{x:A.r,y:A.cy},{x:mx,y:A.cy},{x:mx,y:B.cy},{x:B.x,y:B.cy}];}
+  else{const mx=(A.x+B.r)/2;pts=[{x:A.x,y:A.cy},{x:mx,y:A.cy},{x:mx,y:B.cy},{x:B.r,y:B.cy}];}
+  return rpath(pts,side);
 }
-const markers=mode=>`<defs>${['lulus','tolak','kembali','temp'].map(j=>`<marker id="ar-${mode}-${j}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(${j==='lulus'?'--text-3':j==='tolak'?'--crit':j==='kembali'?'--warn':'--brand'})"/></marker>`).join('')}</defs>`;
+const markers=mode=>`<defs>${['lulus','tolak','kembali','data','temp'].map(j=>`<marker id="ar-${mode}-${j}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(${j==='lulus'?'--text-3':j==='tolak'?'--crit':j==='kembali'?'--warn':'--brand'})"/></marker>`).join('')}</defs>`;
 function countsView(){
-  const c={};CFG.nodes.forEach(n=>c[n.id]={n:0,rm:0,late:0,lv:[]});
+  const c={};CFG.nodes.forEach(n=>c[n.id]={n:0,rm:0,late:0,warn:0,lv:[]});
   DATA.forEach(it=>{
-    if(it.status==='AKTIF'){const {node,sub}=ctx(it);if(!node)return;const x=c[node.id];x.n++;x.rm+=it.nilai;if(slaOf(it)==='c')x.late++;if(node.jenis==='matriks')x.lv[sub]=(x.lv[sub]||0)+1;}
+    if(it.status==='AKTIF'){const {node,sub}=ctx(it);if(!node)return;const x=c[node.id];x.n++;x.rm+=it.nilai;const s=slaOf(it);if(s==='c')x.late++;if(s==='w')x.warn++;if(node.jenis==='matriks')x.lv[sub]=(x.lv[sub]||0)+1;}
     else{const t=tamatOf(it);if(t){c[t.id].n++;c[t.id].rm+=it.nilai;}}
   });
   return c;
 }
 let SEL=null;
 function nodeHTML(n,mode,cnt){
-  const [w,h]=size(n,mode), st=`left:${n.x}px;top:${n.y}px;width:${w}px;height:${h}px`;
-  const cls=(mode==='edit'&&SEL===n.id?' sel':'')+(mode==='view'&&F.step===n.id?' on':'');
+  const [w,h]=size(n,mode), lc=phaseColor(phaseOfNode(n)), st=`left:${n.x}px;top:${n.y}px;width:${w}px;height:${h}px;--lc:${lc}`;
+  const v=mode==='view';
+  let cls=(mode==='edit'&&SEL===n.id?' sel':'')+(v&&F.step===n.id?' on':'');
+  if(v&&cnt){if(!cnt.n)cls+=' idle';if(cnt.late)cls+=' lt';}
   const port=mode==='edit'&&n.jenis!=='tamat'?'<span class="port" title="Tarik ke kotak lain untuk sambung"></span>':'';
-  if(n.jenis==='mula') return `<div class="nd mula${cls}" data-n="${n.id}" style="${st}">Mula${port}</div>`;
-  if(n.jenis==='tamat'){const ic={selesai:'✓',ditolak:'✕',digantung:'⏸'}[n.hasil]||'■';return `<div class="nd tamat ${n.hasil}${cls}" data-n="${n.id}" style="${st}"><span>${ic} ${esc(n.nama)}</span>${mode==='view'?`<b class="num">${cnt.n}</b>`:''}</div>`;}
-  let body;
-  if(n.jenis==='matriks') body=CFG.matrix.map((m,i)=>{const u=U(m.userId);return `<div class="ml"><span class="num">${hadLabel(i)}</span><b>${esc(u?u.nama:'—')}</b>${mode==='view'?`<i class="num">${cnt.lv[i]||0}</i>`:'<i></i>'}</div>`;}).join('');
-  else{const u=U(n.userId);body=`<div class="u">👤 ${esc(whoLabel(n))}${u?` <small>${esc(u.jawatan)}</small>`:''}</div><div class="meta"><span class="chip">🏢 ${esc(deptLabel(n))}</span>${n.sla?`<span class="chip">⏱ SLA ${n.sla} hari</span>`:''}</div>`;}
-  const foot=mode==='view'?`<div class="cnt"><b class="num">${cnt.n}</b><span class="num">${fmtRM(cnt.rm)}</span>${cnt.late?`<span class="late">⚠ ${cnt.late} lewat</span>`:''}</div>`:'';
-  return `<div class="nd ${n.jenis}${cls}" data-n="${n.id}" style="${st}"><div class="nm">${n.jenis==='matriks'?'⚖ ':''}${esc(n.nama)}</div>${body}${foot}${port}</div>`;
+  if(n.jenis==='mula') return `<div class="nd mula${cls.replace(' idle','')}" data-n="${n.id}" style="${st}">Mula${port}</div>`;
+  if(n.jenis==='tamat'){const ic={selesai:'✓',ditolak:'✕',digantung:'⏸'}[n.hasil]||'■';return `<div class="nd tamat ${n.hasil}${cls}" data-n="${n.id}" style="${st}"><span>${ic} ${esc(n.nama)}</span>${v?`<b class="num">${cnt.n}</b>`:''}</div>`;}
+  const kep=n.jenis==='matriks'||n.keputusan;
+  const hd=`<div class="hd">${n.kod?`<b class="kod">${esc(n.kod)}</b>`:''}${kep?'<span class="dmi" title="Titik keputusan / kelulusan">◇</span>':''}<span>${esc(whoLabel(n))}</span></div>`;
+  let body='';
+  if(n.jenis==='matriks') body=CFG.matrix.map((m,i)=>{const u=U(m.userId);return `<div class="ml"><span class="num">${hadLabel(i)}</span><b>${esc(u?u.nama:'—')}</b>${v?`<i class="num">${cnt.lv[i]||0}</i>`:'<i></i>'}</div>`;}).join('');
+  const sd=cnt?(cnt.late?'c':cnt.warn?'w':cnt.n?'g':''):'';
+  const ft=v?`<div class="ft"><i class="sd ${sd}"></i><b class="num">${cnt.n}</b><span class="num">${cnt.n?fmtRM(cnt.rm):'CAPEX'}</span>${cnt.late?`<span class="late">⚠ ${cnt.late} lewat</span>`:''}</div>`
+    :`<div class="ft"><span class="chip">🏢 ${esc(n.jenis==='matriks'?'Matriks DAL':deptLabel(n))}</span>${n.sla?`<span class="chip">⏱ SLA ${n.sla} hari</span>`:''}</div>`;
+  return `<div class="nd ${n.jenis}${cls}" data-n="${n.id}" style="${st}" title="${esc(n.nama)}">${hd}<div class="nm">${esc(n.nama)}</div>${body}${ft}${port}</div>`;
 }
 function worldHTML(mode){
-  const {L,W,H}=dims(mode), cnt=mode==='view'?countsView():{};
-  const lanes=L.map(r=>`<div class="lane-bg" style="left:${r.x}px;width:${r.w}px;height:${H}px;--pc:${phaseColor(r.p)}"><div class="lane-hd" data-p="${r.p.id}">${esc(r.p.nama)}${mode==='edit'?' <span aria-hidden="true">✎</span>':''}</div>${mode==='edit'?`<div class="lane-rs" data-p="${r.p.id}" title="Seret untuk ubah lebar"></div>`:''}</div>`).join('');
+  const {L,R,W,H}=dims(mode), cnt=mode==='view'?countsView():{}, ed=mode==='edit';
+  const lanes=L.map(r=>`<div class="lane-bg" style="left:${r.x}px;width:${r.w}px;height:${H}px;--pc:${phaseColor(r.p)}"><div class="lane-hd" data-p="${r.p.id}"><b>${esc(r.p.nama)}${ed?' <span aria-hidden="true">✎</span>':''}</b><small>${esc(r.p.sub||'')}</small></div>${ed?`<div class="lane-rs" data-p="${r.p.id}" title="Seret untuk ubah lebar"></div>`:''}</div>`).join('');
+  const gut=`<div class="gut" style="width:${GUT}px;height:${H}px"></div><div class="gut-hd" style="width:${GUT}px">FASA</div>`;
+  const rows=R.map((o,i)=>`<div class="row-bg" style="top:${o.y}px;width:${W}px;height:${o.h}px"></div><div class="row-lb" data-r="${o.r.id}" style="top:${o.y}px;width:${GUT}px"><span class="no">${i+1}</span><span>${esc(o.r.nama)}</span><small>${esc(o.r.sub||'')}</small></div>`).join('');
   let paths='',lbls='';
   CFG.edges.forEach(e=>{
     const g=anchors(e,mode); if(!g) return;
-    paths+=(mode==='edit'?`<path class="hit" data-e="${e.id}" d="${g.d}"/>`:'')+`<path class="ep ${e.jenis}" d="${g.d}" marker-end="url(#ar-${mode}-${e.jenis})"/>`;
-    const t=[e.jenis!=='lulus'?JENIS_LBL[e.jenis]:'',condLabel(e)].filter(Boolean).join(' · ');
-    if(t) lbls+=`<div class="elbl ${e.jenis}" data-e="${e.id}" style="left:${g.m.x}px;top:${g.m.y}px">${esc(t)}</div>`;
+    paths+=(ed?`<path class="hit" data-e="${e.id}" d="${g.d}"/>`:'')+`<path class="ep ${e.jenis}" d="${g.d}" marker-end="url(#ar-${mode}-${e.jenis})"/>`;
+    const t=[e.label||(e.jenis!=='lulus'?JENIS_LBL[e.jenis]:''),condLabel(e)].filter(Boolean).join(' · ');
+    if(t) lbls+=`<div class="elbl ${e.jenis}${g.side?' side':''}" data-e="${e.id}" style="left:${g.m.x}px;top:${g.m.y}px">${esc(t)}</div>`;
   });
   const svg=`<svg class="edges" width="${W}" height="${H}">${markers(mode)}${paths}</svg>`;
-  return {html:lanes+svg+lbls+CFG.nodes.map(n=>nodeHTML(n,mode,cnt[n.id])).join(''),W,H};
+  return {html:lanes+gut+rows+svg+lbls+CFG.nodes.map(n=>nodeHTML(n,mode,cnt[n.id])).join(''),W,H};
 }
 function edgeLegend(){
   const ln=j=>`<svg viewBox="0 0 28 8"><line x1="0" y1="4" x2="28" y2="4" class="ep ${j}"/></svg>`;
-  return `<span>${ln('lulus')}Lulus / teruskan</span><span>${ln('tolak')}Tolak</span><span>${ln('kembali')}Kembalikan</span>`;
+  return `<span>${ln('lulus')}aliran utama</span><span>${ln('kembali')}gelung ulang / semak semula</span><span>${ln('tolak')}tolak / tamat</span><span>${ln('data')}suapan data (tiada tindakan)</span>
+    <span><i class="sd g"></i>dalam SLA</span><span><i class="sd w"></i>hampir SLA</span><span><i class="sd c"></i>lewat SLA</span><span><i class="dm"></i>titik keputusan / kelulusan</span>`;
 }
 
 /* =================== DASHBOARD =================== */
 const F={step:'',q:'',jab:'',kat:'',sla:''};
+let FM='tonjol'; try{const m=localStorage.getItem('capexFlowMode');if(['tonjol','tiada','warna'].includes(m))FM=m;}catch(e){}
 function stepMatch(it){
   if(!F.step) return true;
   const n=N(F.step); if(!n) return true;
@@ -657,14 +728,14 @@ function fillFilters(){
 function renderKPI(){
   const aktif=DATA.filter(d=>d.status==='AKTIF'),pipe=DATA.filter(inApproval),lulus=DATA.filter(isApproved);
   const totB=CFG.depts.reduce((a,d)=>a+(+d.bajet||0),0),lulusRM=lulus.reduce((a,b)=>a+b.nilai,0);
-  const cyc=lulus.map(it=>{const m=it.sejarah.filter(h=>{const n=N(h.stepId);return n&&n.jenis==='matriks'&&isLulusTx(h);}).pop();return m&&it.sejarah[0]?Math.round((parse(m.tarikh)-parse(it.sejarah[0].tarikh))/DAY):null;}).filter(x=>x!=null);
+  const cyc=lulus.map(it=>{const Lv=levels(it.nilai).length,m=it.sejarah.find(h=>{const n=N(h.stepId);return n&&n.jenis==='matriks'&&h.sub===Lv-1&&isLulusTx(h);});return m&&it.sejarah[0]?Math.round((parse(m.tarikh)-parse(it.sejarah[0].tarikh))/DAY):null;}).filter(x=>x!=null);
   const avg=cyc.length?Math.round(cyc.reduce((a,b)=>a+b,0)/cyc.length):0;
   const late=DATA.filter(it=>slaOf(it)==='c').length, pct=totB?Math.round(lulusRM/totB*100):0;
   $('kpis').innerHTML=`
     <div class="card kpi"><div class="lbl">Permohonan aktif</div><div class="val num">${aktif.length}</div><div class="foot">${DATA.length} jumlah · ${DATA.filter(d=>d.status==='DITOLAK').length} ditolak</div></div>
     <div class="card kpi"><div class="lbl">Nilai dalam kelulusan</div><div class="val num">${fmtRM(pipe.reduce((a,b)=>a+b.nilai,0))}</div><div class="foot">${pipe.length} permohonan menunggu</div></div>
     <div class="card kpi"><div class="lbl">Diluluskan</div><div class="val num">${fmtRM(lulusRM)}</div><div class="foot">${pct}% daripada bajet ${fmtRM(totB)}</div><div class="meter"><i style="width:${Math.min(pct,100)}%"></i></div></div>
-    <div class="card kpi"><div class="lbl">Purata kitaran kelulusan</div><div class="val num">${avg} hari</div><div class="foot">Hantar → kelulusan akhir</div></div>
+    <div class="card kpi"><div class="lbl">Purata kitaran kelulusan</div><div class="val num">${avg} hari</div><div class="foot">Hantar → kelulusan Capex (DAL)</div></div>
     <div class="card kpi"><div class="lbl">Melebihi SLA</div><div class="val num" style="${late?'color:var(--crit-text)':''}">${late?'⚠ ':''}${late}</div><div class="foot"><a href="#" id="kLate">Lihat senarai</a></div></div>`;
   $('kLate').onclick=e=>{e.preventDefault();F.sla='c';$('fSla').value='c';F.step='';renderDash();document.querySelector('.list').scrollIntoView({behavior:'smooth'});};
 }
@@ -673,11 +744,15 @@ function renderFlow(){
   if(CFG.nodes.length<=1){wrap.innerHTML='<div class="empty">Belum ada workflow. Buka tab <b>Reka workflow</b> untuk melukis langkah dan garisan, atau Import JSON.</div>';$('flowfoot').innerHTML='';return;}
   const {html,W,H}=worldHTML('view');
   const avail=Math.max(300,wrap.clientWidth||900), k=Math.max(0.55,Math.min(1,avail/W));
-  wrap.innerHTML=`<div class="vsz view" style="width:${W*k}px;height:${H*k}px"><div class="world" style="width:${W}px;height:${H}px;transform:scale(${k})">${html}</div></div>`;
+  wrap.innerHTML=`<div class="vsz view m-${FM}" style="width:${W*k}px;height:${H*k}px"><div class="world" style="width:${W}px;height:${H}px;transform:scale(${k})">${html}</div></div>`;
+  const act=DATA.filter(it=>it.status==='AKTIF'),sc={g:0,w:0,c:0};act.forEach(it=>{sc[slaOf(it)||'g']++;});const pc=x=>act.length?x/act.length*100:0;
+  $('flowbar').innerHTML=`<span><b class="num">${act.length}</b> CAPEX aktif</span><span class="sbar"><i style="width:${pc(sc.g)}%;background:var(--good)"></i><i style="width:${pc(sc.w)}%;background:var(--warn)"></i><i style="width:${pc(sc.c)}%;background:var(--crit)"></i></span><span class="num">${sc.g} dalam SLA · ${sc.w} hampir · ${sc.c} lewat</span>
+    <span class="segc" role="group" aria-label="Paparan">${[['tonjol','Tonjol'],['tiada','Tiada'],['warna','Warna']].map(([k2,l])=>`<button type="button" data-fm="${k2}" class="${FM===k2?'on':''}" aria-pressed="${FM===k2}">${l}</button>`).join('')}</span>`;
+  $('flowbar').querySelectorAll('[data-fm]').forEach(b=>b.onclick=()=>{FM=b.dataset.fm;try{localStorage.setItem('capexFlowMode',FM);}catch(e){}renderFlow();});
   wrap.querySelectorAll('.nd').forEach(d=>d.onclick=()=>{const n=N(d.dataset.n);if(!n||n.jenis==='mula')return;F.step=F.step===n.id?'':n.id;renderDash();});
   let worst=null;
   CFG.nodes.filter(n=>n.sla).forEach(n=>{const its=DATA.filter(it=>it.status==='AKTIF'&&(ctx(it).node||{}).id===n.id);if(!its.length)return;const avg=its.reduce((x,it)=>x+hariDi(it),0)/its.length;if(!worst||avg/n.sla>worst.r)worst={n,r:avg/n.sla,avg:Math.round(avg)};});
-  $('flowfoot').innerHTML=edgeLegend()+(worst&&worst.r>1?`<span>Kesesakan utama: <b>${esc(worst.n.nama)}</b> — purata ${worst.avg} hari berbanding SLA ${worst.n.sla} hari</span>`:'');
+  $('flowfoot').innerHTML=edgeLegend()+(worst&&worst.r>1?`<span>Kesesakan utama: <b>${esc((worst.n.kod?worst.n.kod+' ':'')+worst.n.nama)}</b> — purata ${worst.avg} hari berbanding SLA ${worst.n.sla} hari</span>`:'')+'<span style="margin-left:auto">Klik kotak untuk tapis senarai</span>';
 }
 function renderBars(){
   const rows=CFG.depts.filter(d=>+d.bajet>0).map(d=>{const its=DATA.filter(it=>it.jabatan===d.nama);return {j:d.nama,a:its.filter(isApproved).reduce((s,b)=>s+b.nilai,0),p:its.filter(inApproval).reduce((s,b)=>s+b.nilai,0),b:+d.bajet};});
@@ -705,7 +780,7 @@ function stepPill(it){
   if(it.status==='SELESAI') return '<span class="pill done">✓ Ditutup</span>';
   if(it.status==='DIGANTUNG') return '<span class="pill hold">⏸ Digantung</span>';
   const {node}=ctx(it); if(!node) return '<span class="pill">—</span>';
-  return `<span class="pill" style="--pc:${phaseColor(phaseOfNode(node))}"><i></i>${it.dikembalikan?'↩ ':''}${esc(node.nama)}</span>`;
+  return `<span class="pill" style="--pc:${phaseColor(phaseOfNode(node))}"><i></i>${it.dikembalikan?'↩ ':''}${node.kod?esc(node.kod)+' · ':''}${esc(node.nama)}</span>`;
 }
 function nextCell(it){
   if(it.status!=='AKTIF') return '—';
@@ -741,7 +816,7 @@ function openDrawer(id){
   cur=DATA.find(d=>d.id===id); const it=cur; if(!it) return;
   const {node,sub,e}=ctx(it);
   $('dId').textContent=it.id+' · '+it.jabatan; $('dTitle').textContent=it.tajuk;
-  let html=it.sejarah.map(h=>{const n=N(h.stepId);const rej=/Ditolak/.test(h.tindakan),ret=/Dikembalikan/.test(h.tindakan);
+  let html=it.sejarah.map(h=>{const n=N(h.stepId);const rej=/Ditolak/.test(h.tindakan),ret=/Dikembalikan|Ditangguh/.test(h.tindakan);
     return routeLi(rej?'rej':ret?'ret':'done',rej?'✕':ret?'↩':'✓',n,h.langkah,`${esc(h.oleh)}${h.jab?' · '+esc(h.jab):''} — ${esc(h.tindakan)}${h.ulasan?' — “'+esc(h.ulasan)+'”':''}`,fmtDate(h.tarikh));}).join('');
   if(it.status==='AKTIF'&&node){
     project(it,node,sub).forEach((x,i)=>{
@@ -774,13 +849,13 @@ function openDrawer(id){
     const okLbl=isFirst?'Hantar':nx&&nx.jenis==='tamat'?'Selesai':'Lulus / sokong';
     foot.innerHTML=`<textarea id="aNote" placeholder="Ulasan (wajib untuk tolak / kembalikan)"></textarea>
       <span style="font-size:12px;color:var(--text-2)">Sebagai: <b>${esc(e.nama)}</b>${e.jab?' · '+esc(e.jab):''}</span><span style="flex:1"></span>
-      ${a.tolak?'<button class="btn danger" id="aRej">Tolak</button>':''}${a.kembali?'<button class="btn warn" id="aRet">Kembalikan</button>':''}
+      ${(a.tolak||[]).map(t=>{const tn=N(t.to),g=tn&&tn.hasil==='digantung';return `<button class="btn ${g?'warn':'danger'}" data-rej="${esc(t.id)}">${esc(g?(t.label||'Gantung'):tn&&tn.jenis!=='tamat'?(t.label||'Tolak'):'Tolak')}</button>`;}).join('')}${a.kembali?`<button class="btn warn" id="aRet">Kembalikan${a.kembali.label?': '+esc(a.kembali.label):''}</button>`:''}
       ${a.lulus?`<button class="btn primary" id="aOk">${okLbl}</button>`:'<span style="font-size:12px;color:var(--warn-text)">⚠ Tiada garisan Lulus dari langkah ini — lukis di Reka workflow.</span>'}`;
-    if($('aOk'))$('aOk').onclick=()=>act('ok'); if($('aRej'))$('aRej').onclick=()=>act('rej'); if($('aRet'))$('aRet').onclick=()=>act('ret');
+    if($('aOk'))$('aOk').onclick=()=>act('ok'); foot.querySelectorAll('[data-rej]').forEach(b=>b.onclick=()=>act('rej',b.dataset.rej)); if($('aRet'))$('aRet').onclick=()=>act('ret');
   }
   $('scrim').classList.add('show');$('drawer').classList.add('show');$('dClose').focus();
 }
-function act(kind){
+function act(kind,edgeId){
   const it=cur,note=$('aNote').value.trim(),{node,e}=ctx(it),a=actionsFor(it);
   if(kind!=='ok'&&!note){$('aNote').focus();toast('Sila isi ulasan.');return;}
   const f=firstNode(it.nilai), h={stepId:e.stepId,sub:e.sub,langkah:node.nama,oleh:e.nama,jab:e.jab,tarikh:iso(TODAY),ulasan:note};
@@ -788,7 +863,8 @@ function act(kind){
     it.sejarah.push({...h,tindakan:f&&node.id===f.id?'Dihantar':'Disokong / lulus'}); it.dikembalikan=false;
     if(a.internal) it.cur={stepId:node.id,sub:e.sub+1}; else goEdge(it,a.lulus);
     toast(`${it.id}: ${node.nama} — selesai`);
-  } else if(kind==='rej'){ it.sejarah.push({...h,tindakan:'Ditolak'}); goEdge(it,a.tolak); toast(`${it.id} ditolak`); }
+  } else if(kind==='rej'){ const ed=CFG.edges.find(x=>x.id===edgeId)||a.tolak[0]; if(!ed) return; const tn=N(ed.to),g=tn&&tn.hasil==='digantung';
+    it.sejarah.push({...h,tindakan:g?'Ditangguh (KIV)':'Ditolak'}); goEdge(it,ed); toast(`${it.id} ${g?'ditangguh':'ditolak'}`); }
   else { it.sejarah.push({...h,tindakan:'Dikembalikan'}); goEdge(it,a.kembali); it.dikembalikan=true; toast(`${it.id} dikembalikan`); }
   it.masuk=iso(TODAY); saveReq(it); renderDash(); openDrawer(it.id);
 }
@@ -863,12 +939,11 @@ function drawWorld(){const {html,W,H}=worldHTML('edit');const w=$('world');w.inn
 function renderCanvas(){
   drawWorld(); if(!VS) fitView(); applyView();
   $('elegend').innerHTML=edgeLegend()+'<span>● titik sambung (tarik)</span>';
-  $('addMx').disabled=hasMatrix();
   renderIssues();
 }
 function renderIssues(){
   const out=[],s=startNode();
-  if(!CFG.phases.length) out.push('Tambah sekurang-kurangnya satu fasa (jalur berwarna).');
+  if(!CFG.phases.length) out.push('Tambah sekurang-kurangnya satu lajur (pemilik).');
   if(s&&!outs(s.id,'lulus').length) out.push('Sambungkan Mula ke langkah pertama — tarik ● pada bulatan Mula.');
   CFG.nodes.forEach(n=>{
     if(n.jenis==='tamat'||n.jenis==='mula') return;
@@ -899,19 +974,20 @@ vp.addEventListener('pointerdown',e=>{
   if(e.button!==0||!VS) return;
   const t=e.target, eh=t.closest('[data-e]');
   if(eh){editEdge(eh.dataset.e);return;}
-  const port=t.closest('.port'),nd=t.closest('.nd'),rs=t.closest('.lane-rs'),hd=t.closest('.lane-hd'),w=toWorld(e.clientX,e.clientY);
+  const port=t.closest('.port'),nd=t.closest('.nd'),rs=t.closest('.lane-rs'),hd=t.closest('.lane-hd'),rl=t.closest('.row-lb'),w=toWorld(e.clientX,e.clientY);
   if(port&&nd) DRAG={type:'link',from:nd.dataset.n,cx:e.clientX,cy:e.clientY};
   else if(rs){const p=P(rs.dataset.p),r=laneLayout().find(x=>x.p.id===p.id);DRAG={type:'resize',p,w0:r.w,last:r.w,x0:w.x,edge:r.x+r.w};}
   else if(nd){const n=N(nd.dataset.n);DRAG={type:'node',n,dx:w.x-n.x,dy:w.y-n.y,sx:e.clientX,sy:e.clientY,moved:false};if(SEL!==n.id){SEL=n.id;$('world').querySelectorAll('.nd.sel').forEach(x=>x.classList.remove('sel'));nd.classList.add('sel');}}
-  else DRAG={type:hd?'phase':'pan',id:hd&&hd.dataset.p,sx:e.clientX,sy:e.clientY,tx:VS.tx,ty:VS.ty,moved:false};
+  else DRAG={type:hd?'phase':rl?'row':'pan',id:hd?hd.dataset.p:rl&&rl.dataset.r,sx:e.clientX,sy:e.clientY,tx:VS.tx,ty:VS.ty,moved:false};
   try{vp.setPointerCapture(e.pointerId);}catch(_){}
-  if(DRAG.type==='pan'||DRAG.type==='phase') vp.classList.add('panning');
+  if(isPan(DRAG)) vp.classList.add('panning');
   e.preventDefault();
 });
+const isPan=d=>d.type==='pan'||d.type==='phase'||d.type==='row';
 vp.addEventListener('pointermove',e=>{
   if(!DRAG) return; const w=toWorld(e.clientX,e.clientY);
-  if(DRAG.type==='pan'||DRAG.type==='phase'){const dx=e.clientX-DRAG.sx,dy=e.clientY-DRAG.sy;if(Math.abs(dx)+Math.abs(dy)>4)DRAG.moved=true;VS.tx=DRAG.tx+dx;VS.ty=DRAG.ty+dy;applyView();}
-  else if(DRAG.type==='node'){if(Math.abs(e.clientX-DRAG.sx)+Math.abs(e.clientY-DRAG.sy)>4)DRAG.moved=true;if(DRAG.moved){DRAG.n.x=Math.max(0,Math.round((w.x-DRAG.dx)/10)*10);DRAG.n.y=Math.max(50,Math.round((w.y-DRAG.dy)/10)*10);drawWorld();}}
+  if(isPan(DRAG)){const dx=e.clientX-DRAG.sx,dy=e.clientY-DRAG.sy;if(Math.abs(dx)+Math.abs(dy)>4)DRAG.moved=true;VS.tx=DRAG.tx+dx;VS.ty=DRAG.ty+dy;applyView();}
+  else if(DRAG.type==='node'){if(Math.abs(e.clientX-DRAG.sx)+Math.abs(e.clientY-DRAG.sy)>4)DRAG.moved=true;if(DRAG.moved){DRAG.n.x=Math.max(0,Math.round((w.x-DRAG.dx)/10)*10);DRAG.n.y=Math.max(HEAD+4,Math.round((w.y-DRAG.dy)/10)*10);drawWorld();}}
   else if(DRAG.type==='resize'){const nw=Math.max(180,Math.round((DRAG.w0+w.x-DRAG.x0)/10)*10),delta=nw-DRAG.last;if(delta){CFG.nodes.forEach(n=>{const [nw2]=size(n,'edit');if(n.x+nw2/2>=DRAG.edge)n.x+=delta;});DRAG.edge+=delta;DRAG.last=nw;DRAG.p.w=nw;drawWorld();}}
   else if(DRAG.type==='link'){DRAG.cx=e.clientX;DRAG.cy=e.clientY;tempLink(DRAG.from,w);}
 });
@@ -919,6 +995,7 @@ function endDrag(e){
   if(!DRAG) return; const d=DRAG; DRAG=null; vp.classList.remove('panning');
   if(d.type==='node'){if(d.moved){save();drawWorld();renderIssues();}else editNode(d.n.id);}
   else if(d.type==='phase'){if(!d.moved)editPhase(d.id);}
+  else if(d.type==='row'){if(!d.moved)editRow(d.id);}
   else if(d.type==='resize'){save();}
   else if(d.type==='link'){
     const nd=nodeAtPoint(e.clientX,e.clientY);
@@ -946,15 +1023,17 @@ vp.addEventListener('wheel',e=>{
 },{passive:false});
 function zoomBy(f){const r=vp.getBoundingClientRect(),mx=r.width/2,my=r.height/2,k2=Math.max(0.3,Math.min(2,VS.k*f));VS.tx=mx-(mx-VS.tx)*k2/VS.k;VS.ty=my-(my-VS.ty)*k2/VS.k;VS.k=k2;applyView();}
 $('zIn').onclick=()=>zoomBy(1.2); $('zOut').onclick=()=>zoomBy(1/1.2); $('zFit').onclick=()=>{fitView();applyView();};
-function centerPos(w,h){const r=vp.getBoundingClientRect(),c=toWorld(r.left+r.width/2,r.top+r.height/2);return {x:Math.max(0,Math.round((c.x-w/2)/10)*10),y:Math.max(60,Math.round((c.y-h/2)/10)*10)};}
+function centerPos(w,h){const r=vp.getBoundingClientRect(),c=toWorld(r.left+r.width/2,r.top+r.height/2);return {x:Math.max(GUT,Math.round((c.x-w/2)/10)*10),y:Math.max(HEAD+10,Math.round((c.y-h/2)/10)*10)};}
 $('addStep').onclick=()=>editNode(null,'langkah');
 $('addMx').onclick=()=>editNode(null,'matriks');
 $('addEnd').onclick=()=>editNode(null,'tamat');
 $('addPhase').onclick=()=>editPhase(null);
+$('addRow').onclick=()=>editRow(null);
+$('wfTpl').onclick=()=>ask('Ganti workflow semasa dengan templat CAPEX (A1 → D3)? Pengguna, jabatan dan matriks dikekalkan.',()=>{const t=clone(TEMPLATE);Object.assign(CFG,{phases:t.phases,rows:t.rows,nodes:t.nodes,edges:t.edges});VS=null;SEL=null;save();render();toast('Templat CAPEX dimuatkan.');},'Ganti');
 
 function activeAt(id){return DATA.filter(it=>it.status==='AKTIF'&&(ctx(it).node||{}).id===id).length;}
 function editNode(id,jenisBaru){
-  const n=id?N(id):{jenis:jenisBaru,nama:jenisBaru==='matriks'?'Kelulusan ikut matriks':jenisBaru==='tamat'?'Ditutup':'',userId:'',jabatan:'',sla:jenisBaru==='tamat'?null:5,hasil:'selesai'};
+  const n=id?N(id):{jenis:jenisBaru,kod:'',keputusan:false,nama:jenisBaru==='matriks'?'Kelulusan ikut matriks':jenisBaru==='tamat'?'Ditutup':'',userId:'',jabatan:'',sla:jenisBaru==='tamat'?null:5,hasil:'selesai'};
   if(n.jenis==='mula'){toast('Ini titik Mula — tarik ● untuk sambung ke langkah pertama.');return;}
   const del=id?()=>{const c=activeAt(id);if(c){toast(`${c} permohonan aktif berada di sini — selesaikan atau alih dahulu.`);return false;}
     ask(`Padam "${n.nama}" dan semua garisan yang bersambung dengannya?`,()=>{CFG.nodes=CFG.nodes.filter(x=>x.id!==id);CFG.edges=CFG.edges.filter(e=>e.from!==id&&e.to!==id);SEL=null;save();render();},'Padam');return false;}:null;
@@ -969,54 +1048,80 @@ function editNode(id,jenisBaru){
   if(n.jenis==='matriks'){
     dialog(id?'Ubah kelulusan ikut matriks':'Kelulusan ikut matriks',`
       <label class="full">Nama<input name="nama" id="eNama" required value="${esc(n.nama)}"></label>
+      <label>Kod<input name="kod" id="eKod" value="${esc(n.kod||'')}" maxlength="6" placeholder="cth: G1"></label>
       <label>SLA setiap pelulus (hari)<input name="sla" id="eSla" type="number" min="1" step="1" value="${n.sla??''}" placeholder="Kosong = tiada SLA"></label>
       <div class="preview">Pelulus diambil daripada <b>Matriks had kelulusan</b> (tab Pengguna & jabatan) mengikut nilai permohonan, dari tahap terendah ke atas.</div>`,
-      v=>done({nama:v.nama.trim(),sla:v.sla?+v.sla:null}),{onDelete:del});
+      v=>done({nama:v.nama.trim(),kod:(v.kod||'').trim(),sla:v.sla?+v.sla:null}),{onDelete:del});
     return;
   }
   dialog(id?'Ubah langkah':'Langkah baru',`
-    <label class="full">Nama langkah<input name="nama" id="eNama" required value="${esc(n.nama)}" placeholder="cth: Semakan teknikal"></label>
+    <label>Nama langkah<input name="nama" id="eNama" required value="${esc(n.nama)}" placeholder="cth: Technical Evaluation"></label>
+    <label>Kod<input name="kod" id="eKod" value="${esc(n.kod||'')}" maxlength="6" placeholder="cth: C2"></label>
     <label>Pengguna (user)<select name="userId" id="eUser" required>${opt('','— Pilih pengguna —',n.userId)}${userOptions(n.userId)}</select></label>
     <label>Jabatan<select name="jabatan" id="eJab">${deptOptions(n.jabatan,'Ikut jabatan pengguna')}</select></label>
-    <label>SLA (hari)<input name="sla" id="eSla" type="number" min="1" step="1" value="${n.sla??''}" placeholder="Kosong = tiada SLA"></label>`,
-    v=>done({nama:v.nama.trim(),userId:v.userId,jabatan:v.jabatan,sla:v.sla?+v.sla:null}),{onDelete:del});
+    <label>SLA (hari)<input name="sla" id="eSla" type="number" min="1" step="1" value="${n.sla??''}" placeholder="Kosong = tiada SLA"></label>
+    <label class="full" style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" name="keputusan" id="eKep" value="1" ${n.keputusan?'checked':''} style="min-height:0">Titik keputusan / kelulusan (◇)</label>`,
+    v=>done({nama:v.nama.trim(),kod:(v.kod||'').trim(),userId:v.userId,jabatan:v.jabatan,sla:v.sla?+v.sla:null,keputusan:v.keputusan==='1'}),{onDelete:del});
 }
 function editEdge(id,isNew){
   const e=CFG.edges.find(x=>x.id===id); if(!e) return;
   const a=N(e.from),b=N(e.to), fromMula=a&&a.jenis==='mula';
   dialog(isNew?'Garisan baru':'Ubah garisan',`
     <div class="preview">${esc(a?a.nama:'?')} → ${esc(b?b.nama:'?')}</div>
-    <label class="full">Jenis tindakan<select name="jenis" id="gJenis">${opt('lulus','Lulus / teruskan',e.jenis)}${fromMula?'':opt('tolak','Tolak',e.jenis)+opt('kembali','Kembalikan',e.jenis)}</select></label>
+    <label>Jenis<select name="jenis" id="gJenis">${opt('lulus','Aliran utama (Lulus)',e.jenis)}${fromMula?'':opt('kembali','Gelung ulang (Kembalikan)',e.jenis)+opt('tolak','Tolak / tamat',e.jenis)+opt('data','Suapan data (tiada tindakan)',e.jenis)}</select></label>
+    <label>Label<input name="label" id="gLabel" value="${esc(e.label||'')}" maxlength="24" placeholder="cth: Re-tender"></label>
     <label>Syarat: nilai lebih daripada (RM)<input name="min" id="gMin" type="number" min="0" step="1000" value="${e.min??''}" placeholder="Kosong = tiada"></label>
     <label>Syarat: nilai sehingga (RM)<input name="max" id="gMax" type="number" min="0" step="1000" value="${e.max??''}" placeholder="Kosong = tiada"></label>
-    <p class="full note" style="margin:0">Jenis menentukan butang yang muncul pada langkah itu (Lulus / Tolak / Kembalikan). Syarat RM membolehkan cabang ikut nilai, cth "Lulus > RM250k → Lembaga".</p>`,
+    <p class="full note" style="margin:0">Jenis menentukan butang yang muncul pada langkah itu (Lulus / Tolak / Kembalikan). Suapan data hanya ditunjukkan, tiada butang. Syarat RM membolehkan cabang ikut nilai, cth "Lulus > RM250k → Lembaga".</p>`,
     v=>{const mn=v.min===''?null:+v.min,mx=v.max===''?null:+v.max;if(mn!=null&&mx!=null&&mx<=mn){toast('Had "sehingga" mesti lebih besar daripada "lebih daripada".');return false;}
-      Object.assign(e,{jenis:v.jenis,min:mn,max:mx});save();render();},
+      Object.assign(e,{jenis:v.jenis,label:(v.label||'').trim(),min:mn,max:mx});save();render();},
     {onDelete:()=>{CFG.edges=CFG.edges.filter(x=>x.id!==id);save();render();},saveLabel:isNew?'Simpan garisan':'Simpan'});
 }
 function editPhase(id){
-  const p=id?P(id):{nama:'',warna:CFG.phases.length%PC.length,w:LANE_W}, idx=id?CFG.phases.indexOf(p):-1;
-  dialog(id?'Ubah fasa':'Fasa baru',`
-    <label class="full">Nama fasa<input name="nama" id="pNama" required value="${esc(p.nama)}" maxlength="24"></label>
+  const p=id?P(id):{nama:'',sub:'',warna:CFG.phases.length%PC.length,w:LANE_W}, idx=id?CFG.phases.indexOf(p):-1;
+  dialog(id?'Ubah lajur (pemilik)':'Lajur baru (pemilik)',`
+    <label class="full">Nama lajur<input name="nama" id="pNama" required value="${esc(p.nama)}" maxlength="24" placeholder="cth: Perolehan"></label>
+    <label class="full">Keterangan<input name="sub" id="pSub" value="${esc(p.sub||'')}" maxlength="40" placeholder="cth: RFQ, LOA, PO"></label>
     <div class="full lbl">Warna<div class="swatches">${PC.map((c,i)=>`<label><input type="radio" name="warna" value="${i}" ${i===p.warna?'checked':''}><span style="--pc:${c}"></span></label>`).join('')}</div></div>
     <label>Lebar (px)<input name="w" id="pW" type="number" min="180" step="10" value="${p.w||LANE_W}"></label>
     ${id?`<label>Kedudukan<select name="pos" id="pPos">${CFG.phases.map((_,i)=>opt(String(i),`${i+1}`,String(idx))).join('')}</select></label>`:''}`,
     v=>{
       const w=Math.max(180,+v.w||LANE_W);
-      if(!id){CFG.phases.push({id:uid('p'),nama:v.nama.trim(),warna:+v.warna,w});save();render();return;}
+      if(!id){CFG.phases.push({id:uid('p'),nama:v.nama.trim(),sub:(v.sub||'').trim(),warna:+v.warna,w});save();render();return;}
       const rel=CFG.nodes.map(nd=>{const [nw]=size(nd,'edit');const r=laneAt(nd.x+nw/2);return {nd,pid:r&&r.p.id,off:r?nd.x-r.x:0};});
-      p.nama=v.nama.trim(); p.warna=+v.warna; p.w=w;
+      p.nama=v.nama.trim(); p.sub=(v.sub||'').trim(); p.warna=+v.warna; p.w=w;
       const to=+v.pos; if(to!==idx){CFG.phases.splice(idx,1);CFG.phases.splice(to,0,p);}
       const after=laneLayout(); rel.forEach(o=>{const r=after.find(x=>x.p.id===o.pid);if(r)o.nd.x=Math.max(0,r.x+Math.min(o.off,r.w-60));});
       save(); render();
     },
-    {onDelete:id?()=>{const inside=CFG.nodes.filter(nd=>phaseOfNode(nd)===p&&nd.jenis!=='mula').length;if(inside){toast(`Alih atau padam ${inside} kotak dalam fasa ini dahulu.`);return false;}
+    {onDelete:id?()=>{const inside=CFG.nodes.filter(nd=>phaseOfNode(nd)===p&&nd.jenis!=='mula').length;if(inside){toast(`Alih atau padam ${inside} kotak dalam lajur ini dahulu.`);return false;}
       const r=laneLayout().find(x=>x.p.id===id);CFG.nodes.forEach(nd=>{if(nd.x>=r.x+r.w)nd.x-=r.w;});CFG.phases=CFG.phases.filter(x=>x.id!==id);save();render();}:null});
+}
+function editRow(id){
+  const r=id?CFG.rows.find(x=>x.id===id):{nama:'',sub:'',h:200}, idx=id?CFG.rows.indexOf(r):-1;
+  if(!r) return;
+  const inRow=rid=>CFG.nodes.filter(nd=>{const [,nh]=size(nd,'edit');const o=rowAt(nd.y+nh/2);return o&&o.r.id===rid;});
+  dialog(id?'Ubah baris fasa':'Baris fasa baru',`
+    <label class="full">Nama fasa<input name="nama" id="rNama" required value="${esc(r.nama)}" maxlength="30" placeholder="cth: Anugerah & PO"></label>
+    <label class="full">Keterangan<input name="sub" id="rSub" value="${esc(r.sub||'')}" maxlength="40"></label>
+    <label>Tinggi (px)<input name="h" id="rH" type="number" min="100" step="10" value="${r.h}"></label>
+    ${id?`<label>Kedudukan<select name="pos" id="rPos">${CFG.rows.map((_,i)=>opt(String(i),`${i+1}`,String(idx))).join('')}</select></label>`:''}`,
+    v=>{
+      const h=Math.max(100,+v.h||200);
+      if(!id){CFG.rows.push({id:uid('r'),nama:v.nama.trim(),sub:(v.sub||'').trim(),h});save();render();return;}
+      const rel=CFG.nodes.map(nd=>{const [,nh]=size(nd,'edit');const o=rowAt(nd.y+nh/2);return {nd,rid:o&&o.r.id,off:o?nd.y-o.y:0};});
+      Object.assign(r,{nama:v.nama.trim(),sub:(v.sub||'').trim(),h});
+      const to=+v.pos; if(to!==idx){CFG.rows.splice(idx,1);CFG.rows.splice(to,0,r);}
+      const after=rowLayout(); rel.forEach(o=>{const x=after.find(q=>q.r.id===o.rid);if(x)o.nd.y=Math.max(HEAD+4,x.y+Math.min(o.off,x.h-40));});
+      save(); render();
+    },
+    {onDelete:id?()=>{const k=inRow(id).length;if(k){toast(`Alih atau padam ${k} kotak dalam fasa ini dahulu.`);return false;}
+      const o=rowLayout().find(q=>q.r.id===id);CFG.nodes.forEach(nd=>{if(nd.y>=o.y+o.h)nd.y-=o.h;});CFG.rows=CFG.rows.filter(q=>q.id!==id);save();render();}:null});
 }
 
 /* ----- Eksport / Import ----- */
 $('wfExport').onclick=()=>{
-  const json=JSON.stringify({versi:2,dieksport:iso(TODAY),...CFG},null,2);
+  const json=JSON.stringify({versi:3,dieksport:iso(TODAY),...CFG},null,2);
   dialog('Eksport workflow (JSON)',`<label class="full">Salin teks ini dan simpan sebagai fail .json<textarea id="exTxt" rows="12" readonly style="font:12px/1.4 Consolas,monospace">${esc(json)}</textarea></label>`,
     ()=>{const t=$('exTxt');t.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}
       if(navigator.clipboard){navigator.clipboard.writeText(json).then(()=>toast('Disalin.'),()=>toast(ok?'Disalin.':'Tekan lama pada teks untuk salin.'));}else toast(ok?'Disalin.':'Tekan lama pada teks untuk salin.');return false;},{saveLabel:'Salin'});
@@ -1026,7 +1131,7 @@ $('wfImport').onclick=()=>{
     <label class="full">atau tampal teks JSON<textarea name="json" id="imTxt" rows="10" style="font:12px/1.4 Consolas,monospace"></textarea></label>`,
     v=>{let c;try{c=JSON.parse(v.json||'');}catch(e){toast('JSON tidak sah.');return false;}
       const m=migrate(c); if(!m){toast('JSON tiada fasa/langkah/pengguna/jabatan/matriks.');return false;}
-      CFG={phases:m.phases,nodes:m.nodes,edges:m.edges,users:m.users,depts:m.depts,matrix:m.matrix};VS=null;save();render();toast('Workflow diimport.');},{saveLabel:'Import'});
+      CFG={phases:m.phases,rows:m.rows,nodes:m.nodes,edges:m.edges,users:m.users,depts:m.depts,matrix:m.matrix};VS=null;save();render();toast('Workflow diimport.');},{saveLabel:'Import'});
   $('imFile').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>{$('imTxt').value=t;});};
 };
 

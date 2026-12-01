@@ -201,6 +201,14 @@ svg.edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .fc-l .sb::before{right:-1px;transform:translateX(100%);border-right:7px solid var(--bc,var(--text-3))}
 .fc-r .sb::before{left:-1px;transform:translateX(-100%);border-left:7px solid var(--bc,var(--text-3))}
 .sb.loop{--bc:var(--warn)} .sb.rej{--bc:var(--crit)} .sb.kiv{--bc:var(--warn)} .sb.data{--bc:var(--brand)}
+.fc-ar.yes span{position:absolute;left:10px;top:50%;transform:translateY(-55%);font-size:11px;font-weight:700;color:var(--good-text);background:color-mix(in srgb,var(--good) 14%,var(--surface));border:1px solid var(--good);border-radius:9px;padding:0 8px;white-space:nowrap}
+.fc-row.dec{grid-template-columns:minmax(0,1fr) 240px minmax(0,1fr)}
+.fc-dm{position:relative;width:240px;height:84px;margin:0 auto;display:grid;place-items:center;text-align:center}
+.fc-dm svg{position:absolute;inset:0;width:100%;height:100%}
+.fc-dm polygon{fill:color-mix(in srgb,var(--warn) 12%,var(--surface));stroke:var(--warn-text);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.fc-dm span{position:relative;font-weight:700;font-size:13px;max-width:150px;line-height:1.25}
+.yn{display:inline-block;font-style:normal;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:8px;padding:0 6px;margin-bottom:2px;color:#fff;background:var(--crit)}
+.yn.hold{background:var(--warn);color:#000}
 .fcc{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;box-shadow:var(--shadow);overflow:hidden;cursor:pointer;font-size:12px}
 .fcc:hover{border-color:var(--lc)}
 .fcc.on{box-shadow:0 0 0 2px var(--brand)}
@@ -868,6 +876,8 @@ const DESC={A1:['User sedia Green Form & justifikasi','RFI / harga bajet (budget
  C2:['User / jurutera nilai tawaran teknikal'],C3:['Perbandingan harga','Terma: penghantaran, bayaran, waranti'],C4:['Rundingan harga / SOQ'],
  C5:['Kelulusan anugerah ikut DAL'],C6:['Letter of Award dikeluarkan & ditandatangani'],C7:['PO: skop, harga, jadual bayaran'],
  D1:['Kerja / penghantaran bermula','Inspection / FAT jika perlu'],D2:['Commissioning & serahan kepada user'],D3:['GRN & invois','Bayaran ikut terma PO · permodalan aset']};
+const SOALAN={G1:'Capex diluluskan?',B2:'WSA diluluskan?',G2:'Vote No + WSA lengkap?',C2:'Teknikal lulus?',C5:'Award diluluskan?',D2:'Commissioning OK?'};
+const soalanOf=n=>n.soalan||SOALAN[n.kod]||`${n.nama} OK?`;
 const descOf=n=>Array.isArray(n.desc)&&n.desc.length?n.desc:(DESC[n.kod]||[]);
 function renderChart(wrap){
   const cnt=countsView(), path=mainPath();
@@ -887,10 +897,12 @@ function renderChart(wrap){
     const ph=(rowAt(n.y+size(n,'edit')[1]/2)||{}).r;
     if(ph&&ph!==lastPh){lastPh=ph;pi++;const d=path.filter(x=>(rowAt(x.y+size(x,'edit')[1]/2)||{}).r===ph).reduce((a,x)=>a+(x.sla||0),0);
       html+=`<div class="fc-ph"><span class="no">${pi}</span><b>${esc(ph.nama)}</b><span>${esc(ph.sub||'')}${d?` · sasaran ${d} hari`:''}</span></div>`;}
-    const L=outs(n.id,'kembali').map(e=>`<div class="sb loop"><b>↩ ${esc(e.label||'Kembalikan')}</b><small>kembali ke ${sideTxt(e)}</small></div>`).join('');
-    const Rr=outs(n.id,'tolak').map(e=>{const t=N(e.to),g=t&&t.hasil==='digantung';return `<div class="sb ${g?'kiv':'rej'}${F.step===e.to?' on':''}" data-s="${esc(e.to)}"><b>${g?'⏸':'✕'} ${esc(t?t.nama:'')} · ${t?cnt[t.id].n:0}</b><small>${esc(e.label||(g?'ditangguh':'ditolak'))}</small></div>`;}).join('')
-      +outs(n.id,'data').map(e=>`<div class="sb data"><b>ⓘ ${esc(e.label||'Suapan data')}</b><small>ke ${sideTxt(e)}</small></div>`).join('');
-    html+=`<div class="fc-row"><div class="fc-l">${L}</div><div class="fc-c">${card(n)}</div><div class="fc-r">${Rr}</div></div><div class="fc-ar"></div>`;
+    const L=outs(n.id,'kembali').map(e=>`<div class="sb loop"><em class="yn no">Tidak</em><b>↩ ${esc(e.label||'Kembalikan')}</b><small>kembali ke ${sideTxt(e)}</small></div>`).join('');
+    const Rr=outs(n.id,'tolak').map(e=>{const t=N(e.to),g=t&&t.hasil==='digantung';return `<div class="sb ${g?'kiv':'rej'}${F.step===e.to?' on':''}" data-s="${esc(e.to)}"><em class="yn ${g?'hold':'no'}">${g?'Tangguh':'Tidak'}</em><b>${g?'⏸':'✕'} ${esc(t?t.nama:'')} · ${t?cnt[t.id].n:0}</b><small>${esc(e.label||(g?'ditangguh':'ditolak'))}</small></div>`;}).join('');
+    const Dd=outs(n.id,'data').map(e=>`<div class="sb data"><b>ⓘ ${esc(e.label||'Suapan data')}</b><small>ke ${sideTxt(e)}</small></div>`).join('');
+    html+=`<div class="fc-row"><div class="fc-l"></div><div class="fc-c">${card(n)}</div><div class="fc-r">${Dd}</div></div>`;
+    if(L||Rr) html+=`<div class="fc-ar"></div><div class="fc-row dec"><div class="fc-l">${L}</div><div class="fc-c"><div class="fc-dm"><svg viewBox="0 0 240 84" preserveAspectRatio="none" aria-hidden="true"><polygon points="120,2 238,42 120,82 2,42"/></svg><span>${esc(soalanOf(n))}</span></div></div><div class="fc-r">${Rr}</div></div><div class="fc-ar yes"><span>Ya</span></div>`;
+    else html+=`<div class="fc-ar"></div>`;
   });
   const done=CFG.nodes.find(n=>n.jenis==='tamat'&&n.hasil==='selesai');
   html+=done?`<button type="button" class="fc-pill end${F.step===done.id?' on':''}" data-s="${done.id}">✓ ${esc(done.nama)} · ${cnt[done.id].n}</button>`:'<div class="fc-pill">TAMAT</div>';
@@ -1221,8 +1233,9 @@ function editNode(id,jenisBaru){
       <label>Kod<input name="kod" id="eKod" value="${esc(n.kod||'')}" maxlength="6" placeholder="cth: G1"></label>
       <label>SLA setiap pelulus (hari)<input name="sla" id="eSla" type="number" min="1" step="1" value="${n.sla??''}" placeholder="Kosong = tiada SLA"></label>
       <label class="full">Keterangan (satu baris = satu poin)<textarea name="desc" id="eDesc" rows="3">${esc(descOf(n).join('\n'))}</textarea></label>
+      <label class="full">Soalan keputusan<input name="soalan" id="eSoal" value="${esc(n.soalan||'')}" placeholder="${esc(soalanOf(n))}"></label>
       <div class="preview">Pelulus diambil daripada <b>Matriks had kelulusan</b> (tab Pengguna & jabatan) mengikut nilai permohonan, dari tahap terendah ke atas.</div>`,
-      v=>done({nama:v.nama.trim(),kod:(v.kod||'').trim(),sla:v.sla?+v.sla:null,desc:(v.desc||'').split('\n').map(x=>x.trim()).filter(Boolean)}),{onDelete:del});
+      v=>done({nama:v.nama.trim(),kod:(v.kod||'').trim(),sla:v.sla?+v.sla:null,soalan:(v.soalan||'').trim(),desc:(v.desc||'').split('\n').map(x=>x.trim()).filter(Boolean)}),{onDelete:del});
     return;
   }
   dialog(id?'Ubah langkah':'Langkah baru',`
@@ -1232,8 +1245,9 @@ function editNode(id,jenisBaru){
     <label>Jabatan<select name="jabatan" id="eJab">${deptOptions(n.jabatan,'Ikut jabatan pengguna')}</select></label>
     <label>SLA (hari)<input name="sla" id="eSla" type="number" min="1" step="1" value="${n.sla??''}" placeholder="Kosong = tiada SLA"></label>
     <label class="full">Keterangan (satu baris = satu poin)<textarea name="desc" id="eDesc" rows="3">${esc(descOf(n).join('\n'))}</textarea></label>
+    <label class="full">Soalan keputusan (dalam ◇ bila ada garisan Tolak / Kembalikan)<input name="soalan" id="eSoal" value="${esc(n.soalan||'')}" placeholder="${esc(soalanOf(n))}"></label>
     <label class="full" style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" name="keputusan" id="eKep" value="1" ${n.keputusan?'checked':''} style="min-height:0">Titik keputusan / kelulusan (◇)</label>`,
-    v=>done({nama:v.nama.trim(),kod:(v.kod||'').trim(),userId:v.userId,jabatan:v.jabatan,sla:v.sla?+v.sla:null,keputusan:v.keputusan==='1',desc:(v.desc||'').split('\n').map(x=>x.trim()).filter(Boolean)}),{onDelete:del});
+    v=>done({nama:v.nama.trim(),kod:(v.kod||'').trim(),userId:v.userId,jabatan:v.jabatan,sla:v.sla?+v.sla:null,keputusan:v.keputusan==='1',soalan:(v.soalan||'').trim(),desc:(v.desc||'').split('\n').map(x=>x.trim()).filter(Boolean)}),{onDelete:del});
 }
 function editEdge(id,isNew){
   const e=CFG.edges.find(x=>x.id===id); if(!e) return;

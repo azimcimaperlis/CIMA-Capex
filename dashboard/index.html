@@ -173,6 +173,36 @@ svg.edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .segc button:hover{color:var(--text)}
 .segc button.on{background:#e8590c;color:#fff}
 .segc.v button.on{background:var(--brand)}
+/* Waterfall: satu baris setiap langkah, bar ikut SLA kumulatif, warna = pemilik */
+.wf{min-width:760px;display:grid;grid-template-columns:minmax(220px,300px) 160px minmax(0,1fr);font-size:12px}
+.wf .hd{font-size:11px;color:var(--text-2);text-transform:uppercase;letter-spacing:.05em;padding:0 8px 6px;border-bottom:1px solid var(--border);align-self:end}
+.wf .ax{position:relative;height:22px;border-bottom:1px solid var(--border)}
+.wf .ax span{position:absolute;bottom:5px;transform:translateX(-50%);font-size:10px;color:var(--text-3);white-space:nowrap}
+.wf .gp{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:12px 8px 4px;font-weight:600;font-size:12px;color:var(--text)}
+.wf .gp .no{width:20px;height:20px;border-radius:50%;background:var(--text);color:var(--surface);display:grid;place-items:center;font-size:11px}
+.wf .gp small{font-weight:400;color:var(--text-3)}
+.wr{display:contents;cursor:pointer}
+.wr>div{padding:5px 8px;border-bottom:1px solid var(--grid);min-height:42px;display:flex;align-items:center;gap:8px;min-width:0}
+.wr:hover>div{background:var(--surface-2)}
+.wr.on>div{background:var(--brand-soft)}
+.wr.zero .st2,.wr.zero .bar{opacity:.45}
+.wr:focus-visible>div{outline:2px solid var(--brand);outline-offset:-2px}
+.st2{display:grid;gap:1px;min-width:0}
+.st2 b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st2 b .k{color:var(--pc);margin-right:6px}
+.st2 small{color:var(--text-2);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ow{display:flex;align-items:center;gap:6px;min-width:0}
+.ow i{width:10px;height:10px;border-radius:3px;background:var(--pc);flex:none}
+.ow span{display:grid;min-width:0} .ow b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ow small{color:var(--text-2);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wr>.tr{position:relative;align-self:stretch;padding:0}
+.tr .gl{position:absolute;top:0;bottom:0;width:1px;background:var(--grid)}
+.bar{position:absolute;top:50%;height:22px;margin-top:-11px;border-radius:4px;background:color-mix(in srgb,var(--pc) 28%,var(--surface));border:1.5px solid var(--pc);display:flex;align-items:center;gap:5px;padding:0 6px;white-space:nowrap;font-weight:600;color:var(--text);min-width:8px;box-sizing:border-box}
+.bar.nosla{border-style:dashed;background:transparent}
+.bar.gate::before{content:"";position:absolute;left:-7px;top:50%;width:10px;height:10px;margin-top:-5px;transform:rotate(45deg);background:var(--surface);border:1.5px solid var(--text)}
+.bar .lt,.bar-out .lt{color:var(--crit-text)}
+.bar-out{position:absolute;top:50%;transform:translateY(-50%);font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.wf .tot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 8px 0;font-size:12px;color:var(--text-2)}
+.wf .tot b{color:var(--text)}
 /* Paparan ringkas: siapa pegang + 6 fasa berturutan */
 .own{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
 .own button{all:unset;cursor:pointer;border:1px solid var(--border);border-top:4px solid var(--pc);border-radius:8px;padding:10px 12px;background:var(--surface);display:grid;gap:2px}
@@ -737,7 +767,7 @@ function edgeLegend(){
 /* =================== DASHBOARD =================== */
 const F={step:'',lane:'',q:'',jab:'',kat:'',sla:''};
 let FM='tonjol'; try{const m=localStorage.getItem('capexFlowMode');if(['tonjol','tiada','warna'].includes(m))FM=m;}catch(e){}
-let FV='ringkas'; try{const m=localStorage.getItem('capexFlowView');if(['ringkas','terperinci'].includes(m))FV=m;}catch(e){}
+let FV='waterfall'; try{const m=localStorage.getItem('capexFlowView');if(['waterfall','ringkas','terperinci'].includes(m))FV=m;}catch(e){}
 function stepMatch(it){
   if(!F.step) return true;
   const n=N(F.step); if(!n) return true;
@@ -780,11 +810,12 @@ function renderFlow(){
   const wrap=$('flow');
   if(CFG.nodes.length<=1){wrap.innerHTML='<div class="empty">Belum ada workflow. Buka tab <b>Reka workflow</b> untuk melukis langkah dan garisan, atau Import JSON.</div>';$('flowfoot').innerHTML='';return;}
   const act=DATA.filter(it=>it.status==='AKTIF'),sc={g:0,w:0,c:0};act.forEach(it=>{sc[slaOf(it)||'g']++;});const pc=x=>act.length?x/act.length*100:0;
-  const vSeg=`<span class="segc v" role="group" aria-label="Jenis paparan">${[['ringkas','Ringkas'],['terperinci','Terperinci']].map(([k2,l])=>`<button type="button" data-fv="${k2}" class="${FV===k2?'on':''}" aria-pressed="${FV===k2}">${l}</button>`).join('')}</span>`;
+  const vSeg=`<span class="segc v" role="group" aria-label="Jenis paparan">${[['waterfall','Waterfall'],['ringkas','Ringkas'],['terperinci','Terperinci']].map(([k2,l])=>`<button type="button" data-fv="${k2}" class="${FV===k2?'on':''}" aria-pressed="${FV===k2}">${l}</button>`).join('')}</span>`;
   const sum=`<span><b class="num">${act.length}</b> CAPEX aktif</span><span class="sbar"><i style="width:${pc(sc.g)}%;background:var(--good)"></i><i style="width:${pc(sc.w)}%;background:var(--warn)"></i><i style="width:${pc(sc.c)}%;background:var(--crit)"></i></span><span class="num">${sc.g} dalam SLA · ${sc.w} hampir · ${sc.c} lewat</span>`;
   const bindBar=()=>{$('flowbar').querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{FV=b.dataset.fv;try{localStorage.setItem('capexFlowView',FV);}catch(e){}renderFlow();});
     $('flowbar').querySelectorAll('[data-fm]').forEach(b=>b.onclick=()=>{FM=b.dataset.fm;try{localStorage.setItem('capexFlowMode',FM);}catch(e){}renderFlow();});};
   if(FV==='ringkas'){$('flowbar').innerHTML=sum+vSeg;bindBar();renderSimple(wrap);return;}
+  if(FV==='waterfall'){$('flowbar').innerHTML=sum+vSeg;bindBar();renderWaterfall(wrap);return;}
   const {html,W,H}=worldHTML('view');
   const avail=Math.max(300,wrap.clientWidth||900), k=Math.max(0.55,Math.min(1,avail/W));
   wrap.innerHTML=`<div class="vsz view m-${FM}" style="width:${W*k}px;height:${H*k}px"><div class="world" style="width:${W}px;height:${H}px;transform:scale(${k})">${html}</div></div>`;
@@ -794,6 +825,45 @@ function renderFlow(){
   let worst=null;
   CFG.nodes.filter(n=>n.sla).forEach(n=>{const its=DATA.filter(it=>it.status==='AKTIF'&&(ctx(it).node||{}).id===n.id);if(!its.length)return;const avg=its.reduce((x,it)=>x+hariDi(it),0)/its.length;if(!worst||avg/n.sla>worst.r)worst={n,r:avg/n.sla,avg:Math.round(avg)};});
   $('flowfoot').innerHTML=edgeLegend()+(worst&&worst.r>1?`<span>Kesesakan utama: <b>${esc((worst.n.kod?worst.n.kod+' ':'')+worst.n.nama)}</b> — purata ${worst.avg} hari berbanding SLA ${worst.n.sla} hari</span>`:'')+'<span style="margin-left:auto">Klik kotak untuk tapis senarai</span>';
+}
+/* Waterfall: ikut laluan utama (Lulus) dari Mula; bar bermula pada SLA kumulatif */
+function mainPath(){
+  const out=[],seen=new Set();let n=startNode();
+  while(n&&!seen.has(n.id)){seen.add(n.id);if(n.jenis==='langkah'||n.jenis==='matriks')out.push(n);if(n.jenis==='tamat')break;const e=pick(n.id,'lulus',0);n=e?N(e.to):null;}
+  CFG.nodes.filter(x=>(x.jenis==='langkah'||x.jenis==='matriks')&&!seen.has(x.id)).sort((a,b)=>a.y-b.y||a.x-b.x).forEach(x=>out.push(x));
+  return out;
+}
+function ownerName(n){
+  if(n.jenis==='matriks'){const u=CFG.matrix.map(m=>U(m.userId)).filter(Boolean);return {nm:'Ikut had RM',sub:u.map(x=>x.jawatan).join(' / ')||'Matriks DAL'};}
+  if(n.userId==='@pemohon') return {nm:'Pemohon',sub:''};
+  if(n.userId==='@ketua') return {nm:'Ketua jabatan',sub:''};
+  const u=U(n.userId); return u?{nm:u.nama,sub:u.jawatan}:{nm:'(Belum ditetapkan)',sub:''};
+}
+function renderWaterfall(wrap){
+  const cnt=countsView(), path=mainPath(), NOSLA=14;
+  let t=0; const rows=path.map(n=>{const d=n.sla||NOSLA,r={n,s:t,d,ph:(rowAt(n.y+size(n,'edit')[1]/2)||{}).r};t+=d;return r;});
+  const total=t||1, X=v=>v/total*100;
+  const step=total>120?30:total>60?14:7, ticks=[];for(let v=0;v<=total;v+=step)ticks.push(v);
+  const grid=ticks.map(v=>`<i class="gl" style="left:${X(v)}%"></i>`).join('');
+  let html=`<div class="hd">Langkah</div><div class="hd">Owner</div><div class="ax">${ticks.map(v=>`<span style="left:${Math.min(97,Math.max(2,X(v)))}%">Hari ${v}</span>`).join('')}</div>`;
+  let lastPh=null,pi=0;
+  rows.forEach(r=>{
+    const n=r.n,c=cnt[n.id],p=phaseOfNode(n),pc=phaseColor(p),o=ownerName(n);
+    if(r.ph&&r.ph!==lastPh){lastPh=r.ph;pi++;const d=rows.filter(x=>x.ph===r.ph).reduce((a,x)=>a+x.d,0);html+=`<div class="gp"><span class="no">${pi}</span>${esc(r.ph.nama)} <small>· ${esc(r.ph.sub||'')} · sasaran ${d} hari</small></div>`;}
+    const gate=n.jenis==='matriks'||n.keputusan, sd=c.late?'c':c.warn?'w':c.n?'g':'';
+    const inBar=`<i class="sd ${sd}"></i><span class="num">${c.n}</span>${c.late?`<span class="lt">⚠ ${c.late} lewat</span>`:''}`;
+    const wide=X(r.d)>(c.late?16:7);
+    html+=`<div class="wr${c.n?'':' zero'}${F.step===n.id?' on':''}" data-s="${n.id}" tabindex="0" style="--pc:${pc}">
+      <div><span class="st2"><b><span class="k">${esc(n.kod||'')}</span>${esc(n.nama)}</b><small>${n.sla?`SLA ${n.sla} hari`:'Tiada SLA (ikut jadual projek)'} · hari ${r.s}–${r.s+r.d}</small></span></div>
+      <div><span class="ow"><i></i><span><b>${esc(p?p.nama:'—')}</b><small title="${esc(o.sub)}">${esc(o.nm)}</small></span></span></div>
+      <div class="tr">${grid}<span class="bar${n.sla?'':' nosla'}${gate?' gate':''}" style="left:${X(r.s)}%;width:${X(r.d)}%" title="${esc(n.nama)}: ${c.n} CAPEX, ${fmtRM(c.rm)}">${wide?inBar:''}</span>${wide?'':`<span class="bar-out" style="left:calc(${X(r.s+r.d)}% + 6px)">${inBar}</span>`}</div></div>`;
+  });
+  const ends=CFG.nodes.filter(n=>n.jenis==='tamat');
+  html+=`<div class="tot"><span>Sasaran kitaran penuh: <b class="num">${total} hari</b>${rows.some(r=>!r.n.sla)?` (langkah tanpa SLA dikira ${NOSLA} hari)`:''}</span><span class="outc" style="margin:0">${ends.map(n=>`<button type="button" class="${n.hasil}${F.step===n.id?' on':''}" data-s="${n.id}">${{selesai:'✓',ditolak:'✕',digantung:'⏸'}[n.hasil]||''} ${esc(n.nama)} · ${cnt[n.id].n}</button>`).join('')}</span></div>`;
+  wrap.innerHTML=`<div class="wf">${html}</div>`;
+  wrap.querySelectorAll('[data-s]').forEach(b=>{const go=()=>{F.step=F.step===b.dataset.s?'':b.dataset.s;F.lane='';renderDash();};b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter')go();};});
+  const lg=CFG.phases.map(p=>`<span><i class="sw" style="background:${phaseColor(p)}"></i>${esc(p.nama)}</span>`).join('');
+  $('flowfoot').innerHTML=lg+'<span><i class="dm"></i>keputusan / kelulusan</span><span><i class="sd c"></i>lewat SLA</span><span style="margin-left:auto">Panjang bar = SLA · nombor = CAPEX di langkah itu · klik baris untuk tapis</span>';
 }
 /* Paparan ringkas: (1) siapa pegang CAPEX sekarang, (2) 6 fasa kiri→kanan dengan langkah & bilangan */
 function renderSimple(wrap){

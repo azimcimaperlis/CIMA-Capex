@@ -173,36 +173,58 @@ svg.edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .segc button:hover{color:var(--text)}
 .segc button.on{background:#e8590c;color:#fff}
 .segc.v button.on{background:var(--brand)}
-/* Waterfall: satu baris setiap langkah, bar ikut SLA kumulatif, warna = pemilik */
-.wf{min-width:760px;display:grid;grid-template-columns:minmax(220px,300px) 160px minmax(0,1fr);font-size:12px}
-.wf .hd{font-size:11px;color:var(--text-2);text-transform:uppercase;letter-spacing:.05em;padding:0 8px 6px;border-bottom:1px solid var(--border);align-self:end}
-.wf .ax{position:relative;height:22px;border-bottom:1px solid var(--border)}
-.wf .ax span{position:absolute;bottom:5px;transform:translateX(-50%);font-size:10px;color:var(--text-3);white-space:nowrap}
-.wf .gp{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:12px 8px 4px;font-weight:600;font-size:12px;color:var(--text)}
-.wf .gp .no{width:20px;height:20px;border-radius:50%;background:var(--text);color:var(--surface);display:grid;place-items:center;font-size:11px}
-.wf .gp small{font-weight:400;color:var(--text-3)}
-.wr{display:contents;cursor:pointer}
-.wr>div{padding:5px 8px;border-bottom:1px solid var(--grid);min-height:42px;display:flex;align-items:center;gap:8px;min-width:0}
-.wr:hover>div{background:var(--surface-2)}
-.wr.on>div{background:var(--brand-soft)}
-.wr.zero .st2,.wr.zero .bar{opacity:.45}
-.wr:focus-visible>div{outline:2px solid var(--brand);outline-offset:-2px}
-.st2{display:grid;gap:1px;min-width:0}
-.st2 b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st2 b .k{color:var(--pc);margin-right:6px}
-.st2 small{color:var(--text-2);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ow{display:flex;align-items:center;gap:6px;min-width:0}
-.ow i{width:10px;height:10px;border-radius:3px;background:var(--pc);flex:none}
-.ow span{display:grid;min-width:0} .ow b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ow small{color:var(--text-2);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wr>.tr{position:relative;align-self:stretch;padding:0}
-.tr .gl{position:absolute;top:0;bottom:0;width:1px;background:var(--grid)}
-.bar{position:absolute;top:50%;height:22px;margin-top:-11px;border-radius:4px;background:color-mix(in srgb,var(--pc) 28%,var(--surface));border:1.5px solid var(--pc);display:flex;align-items:center;gap:5px;padding:0 6px;white-space:nowrap;font-weight:600;color:var(--text);min-width:8px;box-sizing:border-box}
-.bar.nosla{border-style:dashed;background:transparent}
-.bar.gate::before{content:"";position:absolute;left:-7px;top:50%;width:10px;height:10px;margin-top:-5px;transform:rotate(45deg);background:var(--surface);border:1.5px solid var(--text)}
-.bar .lt,.bar-out .lt{color:var(--crit-text)}
-.bar-out{position:absolute;top:50%;transform:translateY(-50%);font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px;white-space:nowrap}
-.wf .tot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 8px 0;font-size:12px;color:var(--text-2)}
-.wf .tot b{color:var(--text)}
+/* Carta alir menegak: kad langkah di tengah, gelung ulang di kiri, tolak/KIV/data di kanan */
+.fc{max-width:1120px;margin:0 auto;display:grid}
+.fc-pill{justify-self:center;padding:7px 30px;border-radius:20px;font-weight:700;letter-spacing:.04em;border:1.5px solid var(--good);color:var(--good-text);background:color-mix(in srgb,var(--good) 14%,var(--surface))}
+.fc-pill.end{cursor:pointer;font:inherit;font-weight:700}
+.fc-pill.on{box-shadow:0 0 0 2px var(--brand)}
+.fc-ar{justify-self:center;width:2px;height:20px;background:var(--text-2);position:relative;margin-bottom:7px}
+.fc-ar::after{content:"";position:absolute;left:-5px;bottom:-7px;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--text-2)}
+.fc-ph{display:flex;align-items:center;gap:10px;margin:6px 0 10px;font-size:12px;color:var(--text-2)}
+.fc-ph::before,.fc-ph::after{content:"";flex:1;border-top:1px dashed var(--border)}
+.fc-ph b{color:var(--text);font-size:13px}
+.fc-ph .no{width:20px;height:20px;border-radius:50%;background:var(--text);color:var(--surface);display:inline-grid;place-items:center;font-size:11px;font-weight:700}
+.fc-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px) minmax(0,1fr);column-gap:32px;align-items:center}
+.fc-l,.fc-r{display:grid;gap:8px;width:100%;max-width:240px}
+.fc-l{justify-self:end} .fc-r{justify-self:start}
+.sb{position:relative;border:1.5px dashed var(--border);border-radius:8px;padding:6px 10px;font-size:12px;background:var(--surface);line-height:1.35}
+.sb b{display:block;font-size:12px}
+.sb small{color:var(--text-2)}
+.sb.loop{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--surface))} .sb.loop b{color:var(--warn-text)}
+.sb.rej{border-style:solid;border-color:var(--crit);color:var(--crit-text);cursor:pointer}
+.sb.kiv{border-style:solid;border-color:var(--warn);color:var(--warn-text);cursor:pointer}
+.sb.data{border-color:var(--brand);background:var(--brand-soft)} .sb.data b{color:var(--brand)}
+.sb.on{box-shadow:0 0 0 2px var(--brand)}
+.fc-l .sb::after,.fc-r .sb::after{content:"";position:absolute;top:50%;width:31px;border-top:2px dashed var(--bc,var(--text-3))}
+.fc-l .sb::after{right:-33px} .fc-r .sb::after{left:-33px}
+.fc-l .sb::before,.fc-r .sb::before{content:"";position:absolute;top:50%;margin-top:-5px;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.fc-l .sb::before{right:-1px;transform:translateX(100%);border-right:7px solid var(--bc,var(--text-3))}
+.fc-r .sb::before{left:-1px;transform:translateX(-100%);border-left:7px solid var(--bc,var(--text-3))}
+.sb.loop{--bc:var(--warn)} .sb.rej{--bc:var(--crit)} .sb.kiv{--bc:var(--warn)} .sb.data{--bc:var(--brand)}
+.fcc{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;box-shadow:var(--shadow);overflow:hidden;cursor:pointer;font-size:12px}
+.fcc:hover{border-color:var(--lc)}
+.fcc.on{box-shadow:0 0 0 2px var(--brand)}
+.fcc:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.fcc.lt{border-color:var(--crit)}
+.fcc.idle{opacity:.6}
+.fcc .t{background:color-mix(in srgb,var(--lc) 14%,var(--surface));padding:8px 12px;font-weight:700;font-size:14px;display:flex;gap:8px;align-items:baseline;border-bottom:1px solid var(--border)}
+.fcc .t .k{color:var(--lc)}
+.fcc .t .dmi{margin-left:auto;font-weight:400;font-size:11px;color:var(--text-2);white-space:nowrap}
+.fcc .o{padding:7px 12px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fcc .o .lane{font-weight:700;color:var(--lc);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.fcc .o small{color:var(--text-2)}
+.fcc ul{margin:5px 0 0;padding:0 12px 0 28px;color:var(--text);line-height:1.5}
+.fcc .mx2{padding:4px 12px 0}
+.fcc .f{display:flex;gap:8px;align-items:center;padding:6px 12px;margin-top:8px;border-top:1px solid var(--border);color:var(--text-2);flex-wrap:wrap}
+.fcc .f b{color:var(--text);font-size:14px}
+.fcc .f .late{color:var(--crit-text);font-weight:600}
+.fcc .f .sla{margin-left:auto}
+@media (max-width:760px){
+  .fc-row{grid-template-columns:1fr;row-gap:8px}
+  .fc-c{order:-1}
+  .fc-l,.fc-r{max-width:none;justify-self:stretch;padding-left:16px}
+  .fc-l .sb::after,.fc-r .sb::after,.fc-l .sb::before,.fc-r .sb::before{display:none}
+}
 /* Paparan ringkas: siapa pegang + 6 fasa berturutan */
 .own{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
 .own button{all:unset;cursor:pointer;border:1px solid var(--border);border-top:4px solid var(--pc);border-radius:8px;padding:10px 12px;background:var(--surface);display:grid;gap:2px}
@@ -767,7 +789,7 @@ function edgeLegend(){
 /* =================== DASHBOARD =================== */
 const F={step:'',lane:'',q:'',jab:'',kat:'',sla:''};
 let FM='tonjol'; try{const m=localStorage.getItem('capexFlowMode');if(['tonjol','tiada','warna'].includes(m))FM=m;}catch(e){}
-let FV='waterfall'; try{const m=localStorage.getItem('capexFlowView');if(['waterfall','ringkas','terperinci'].includes(m))FV=m;}catch(e){}
+let FV='carta'; try{const m=localStorage.getItem('capexFlowView');if(['carta','ringkas','terperinci'].includes(m))FV=m;}catch(e){}
 function stepMatch(it){
   if(!F.step) return true;
   const n=N(F.step); if(!n) return true;
@@ -810,12 +832,12 @@ function renderFlow(){
   const wrap=$('flow');
   if(CFG.nodes.length<=1){wrap.innerHTML='<div class="empty">Belum ada workflow. Buka tab <b>Reka workflow</b> untuk melukis langkah dan garisan, atau Import JSON.</div>';$('flowfoot').innerHTML='';return;}
   const act=DATA.filter(it=>it.status==='AKTIF'),sc={g:0,w:0,c:0};act.forEach(it=>{sc[slaOf(it)||'g']++;});const pc=x=>act.length?x/act.length*100:0;
-  const vSeg=`<span class="segc v" role="group" aria-label="Jenis paparan">${[['waterfall','Waterfall'],['ringkas','Ringkas'],['terperinci','Terperinci']].map(([k2,l])=>`<button type="button" data-fv="${k2}" class="${FV===k2?'on':''}" aria-pressed="${FV===k2}">${l}</button>`).join('')}</span>`;
+  const vSeg=`<span class="segc v" role="group" aria-label="Jenis paparan">${[['carta','Carta alir'],['ringkas','Ringkas'],['terperinci','Terperinci']].map(([k2,l])=>`<button type="button" data-fv="${k2}" class="${FV===k2?'on':''}" aria-pressed="${FV===k2}">${l}</button>`).join('')}</span>`;
   const sum=`<span><b class="num">${act.length}</b> CAPEX aktif</span><span class="sbar"><i style="width:${pc(sc.g)}%;background:var(--good)"></i><i style="width:${pc(sc.w)}%;background:var(--warn)"></i><i style="width:${pc(sc.c)}%;background:var(--crit)"></i></span><span class="num">${sc.g} dalam SLA · ${sc.w} hampir · ${sc.c} lewat</span>`;
   const bindBar=()=>{$('flowbar').querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{FV=b.dataset.fv;try{localStorage.setItem('capexFlowView',FV);}catch(e){}renderFlow();});
     $('flowbar').querySelectorAll('[data-fm]').forEach(b=>b.onclick=()=>{FM=b.dataset.fm;try{localStorage.setItem('capexFlowMode',FM);}catch(e){}renderFlow();});};
   if(FV==='ringkas'){$('flowbar').innerHTML=sum+vSeg;bindBar();renderSimple(wrap);return;}
-  if(FV==='waterfall'){$('flowbar').innerHTML=sum+vSeg;bindBar();renderWaterfall(wrap);return;}
+  if(FV==='carta'){$('flowbar').innerHTML=sum+vSeg;bindBar();renderChart(wrap);return;}
   const {html,W,H}=worldHTML('view');
   const avail=Math.max(300,wrap.clientWidth||900), k=Math.max(0.55,Math.min(1,avail/W));
   wrap.innerHTML=`<div class="vsz view m-${FM}" style="width:${W*k}px;height:${H*k}px"><div class="world" style="width:${W}px;height:${H}px;transform:scale(${k})">${html}</div></div>`;
@@ -839,31 +861,43 @@ function ownerName(n){
   if(n.userId==='@ketua') return {nm:'Ketua jabatan',sub:''};
   const u=U(n.userId); return u?{nm:u.nama,sub:u.jawatan}:{nm:'(Belum ditetapkan)',sub:''};
 }
-function renderWaterfall(wrap){
-  const cnt=countsView(), path=mainPath(), NOSLA=14;
-  let t=0; const rows=path.map(n=>{const d=n.sla||NOSLA,r={n,s:t,d,ph:(rowAt(n.y+size(n,'edit')[1]/2)||{}).r};t+=d;return r;});
-  const total=t||1, X=v=>v/total*100;
-  const step=total>120?30:total>60?14:7, ticks=[];for(let v=0;v<=total;v+=step)ticks.push(v);
-  const grid=ticks.map(v=>`<i class="gl" style="left:${X(v)}%"></i>`).join('');
-  let html=`<div class="hd">Langkah</div><div class="hd">Owner</div><div class="ax">${ticks.map(v=>`<span style="left:${Math.min(97,Math.max(2,X(v)))}%">Hari ${v}</span>`).join('')}</div>`;
-  let lastPh=null,pi=0;
-  rows.forEach(r=>{
-    const n=r.n,c=cnt[n.id],p=phaseOfNode(n),pc=phaseColor(p),o=ownerName(n);
-    if(r.ph&&r.ph!==lastPh){lastPh=r.ph;pi++;const d=rows.filter(x=>x.ph===r.ph).reduce((a,x)=>a+x.d,0);html+=`<div class="gp"><span class="no">${pi}</span>${esc(r.ph.nama)} <small>· ${esc(r.ph.sub||'')} · sasaran ${d} hari</small></div>`;}
-    const gate=n.jenis==='matriks'||n.keputusan, sd=c.late?'c':c.warn?'w':c.n?'g':'';
-    const inBar=`<i class="sd ${sd}"></i><span class="num">${c.n}</span>${c.late?`<span class="lt">⚠ ${c.late} lewat</span>`:''}`;
-    const wide=X(r.d)>(c.late?16:7);
-    html+=`<div class="wr${c.n?'':' zero'}${F.step===n.id?' on':''}" data-s="${n.id}" tabindex="0" style="--pc:${pc}">
-      <div><span class="st2"><b><span class="k">${esc(n.kod||'')}</span>${esc(n.nama)}</b><small>${n.sla?`SLA ${n.sla} hari`:'Tiada SLA (ikut jadual projek)'} · hari ${r.s}–${r.s+r.d}</small></span></div>
-      <div><span class="ow"><i></i><span><b>${esc(p?p.nama:'—')}</b><small title="${esc(o.sub)}">${esc(o.nm)}</small></span></span></div>
-      <div class="tr">${grid}<span class="bar${n.sla?'':' nosla'}${gate?' gate':''}" style="left:${X(r.s)}%;width:${X(r.d)}%" title="${esc(n.nama)}: ${c.n} CAPEX, ${fmtRM(c.rm)}">${wide?inBar:''}</span>${wide?'':`<span class="bar-out" style="left:calc(${X(r.s+r.d)}% + 6px)">${inBar}</span>`}</div></div>`;
+/* Keterangan lalai setiap langkah templat (boleh diubah di Reka workflow) */
+const DESC={A1:['User sedia Green Form & justifikasi','RFI / harga bajet (budgetary) dari vendor'],A2:['Sedia MP / RFA ikut nilai CAPEX','Lampir CBA / kertas konsep jika projek'],
+ G1:['Kelulusan ikut DAL (had RM)'],V1:['Kewangan sahkan bajet AOP','Daftar Vote No'],B1:['User sedia Work Spec (WSA)','Boleh mula awal, selari dengan MP'],
+ B2:['HOD / PM semak & tandatangan WSA'],G2:['PR dicipta bila Vote No + WSA lengkap'],C1:['RFQ / RFT ke vendor tersenarai','Skop teknikal + komersial dikongsi'],
+ C2:['User / jurutera nilai tawaran teknikal'],C3:['Perbandingan harga','Terma: penghantaran, bayaran, waranti'],C4:['Rundingan harga / SOQ'],
+ C5:['Kelulusan anugerah ikut DAL'],C6:['Letter of Award dikeluarkan & ditandatangani'],C7:['PO: skop, harga, jadual bayaran'],
+ D1:['Kerja / penghantaran bermula','Inspection / FAT jika perlu'],D2:['Commissioning & serahan kepada user'],D3:['GRN & invois','Bayaran ikut terma PO · permodalan aset']};
+const descOf=n=>Array.isArray(n.desc)&&n.desc.length?n.desc:(DESC[n.kod]||[]);
+function renderChart(wrap){
+  const cnt=countsView(), path=mainPath();
+  const sideTxt=(e)=>{const t=N(e.to);return t?`${t.kod?esc(t.kod)+' ':''}${esc(t.nama)}`:'?';};
+  const card=n=>{
+    const c=cnt[n.id],p=phaseOfNode(n),o=ownerName(n),gate=n.jenis==='matriks'||n.keputusan,sd=c.late?'c':c.warn?'w':c.n?'g':'';
+    const mx=n.jenis==='matriks'?`<div class="mx2">${CFG.matrix.map((m,i)=>{const u=U(m.userId);return `<div class="ml"><span class="num">${hadLabel(i)}</span><b>${esc(u?u.nama:'—')}${u?` <small style="font-weight:400;color:var(--text-2)">${esc(u.jawatan)}</small>`:''}</b><i class="num">${c.lv[i]||0}</i></div>`;}).join('')}</div>`:'';
+    const ds=descOf(n);
+    return `<div class="fcc${c.n?'':' idle'}${c.late?' lt':''}${F.step===n.id?' on':''}" data-s="${n.id}" tabindex="0" style="--lc:${phaseColor(p)}">
+      <div class="t"><span class="k">${esc(n.kod||'')}</span><span>${esc(n.nama)}</span>${gate?'<span class="dmi">◇ keputusan</span>':''}</div>
+      <div class="o"><span class="lane">${esc(p?p.nama:'')}</span><span>👤 <b>${esc(o.nm)}</b>${o.sub?` <small>· ${esc(o.sub)}</small>`:''}</span></div>
+      ${ds.length?`<ul>${ds.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${mx}
+      <div class="f"><i class="sd ${sd}"></i><b class="num">${c.n}</b><span class="num">CAPEX${c.n?' · '+fmtRM(c.rm):''}</span>${c.late?`<span class="late">⚠ ${c.late} lewat</span>`:''}<span class="sla">${n.sla?`⏱ SLA ${n.sla} hari`:'⏱ ikut jadual projek'}</span></div></div>`;
+  };
+  let html='<div class="fc-pill">MULA</div><div class="fc-ar"></div>',lastPh=null,pi=0;
+  path.forEach((n,i)=>{
+    const ph=(rowAt(n.y+size(n,'edit')[1]/2)||{}).r;
+    if(ph&&ph!==lastPh){lastPh=ph;pi++;const d=path.filter(x=>(rowAt(x.y+size(x,'edit')[1]/2)||{}).r===ph).reduce((a,x)=>a+(x.sla||0),0);
+      html+=`<div class="fc-ph"><span class="no">${pi}</span><b>${esc(ph.nama)}</b><span>${esc(ph.sub||'')}${d?` · sasaran ${d} hari`:''}</span></div>`;}
+    const L=outs(n.id,'kembali').map(e=>`<div class="sb loop"><b>↩ ${esc(e.label||'Kembalikan')}</b><small>kembali ke ${sideTxt(e)}</small></div>`).join('');
+    const Rr=outs(n.id,'tolak').map(e=>{const t=N(e.to),g=t&&t.hasil==='digantung';return `<div class="sb ${g?'kiv':'rej'}${F.step===e.to?' on':''}" data-s="${esc(e.to)}"><b>${g?'⏸':'✕'} ${esc(t?t.nama:'')} · ${t?cnt[t.id].n:0}</b><small>${esc(e.label||(g?'ditangguh':'ditolak'))}</small></div>`;}).join('')
+      +outs(n.id,'data').map(e=>`<div class="sb data"><b>ⓘ ${esc(e.label||'Suapan data')}</b><small>ke ${sideTxt(e)}</small></div>`).join('');
+    html+=`<div class="fc-row"><div class="fc-l">${L}</div><div class="fc-c">${card(n)}</div><div class="fc-r">${Rr}</div></div><div class="fc-ar"></div>`;
   });
-  const ends=CFG.nodes.filter(n=>n.jenis==='tamat');
-  html+=`<div class="tot"><span>Sasaran kitaran penuh: <b class="num">${total} hari</b>${rows.some(r=>!r.n.sla)?` (langkah tanpa SLA dikira ${NOSLA} hari)`:''}</span><span class="outc" style="margin:0">${ends.map(n=>`<button type="button" class="${n.hasil}${F.step===n.id?' on':''}" data-s="${n.id}">${{selesai:'✓',ditolak:'✕',digantung:'⏸'}[n.hasil]||''} ${esc(n.nama)} · ${cnt[n.id].n}</button>`).join('')}</span></div>`;
-  wrap.innerHTML=`<div class="wf">${html}</div>`;
+  const done=CFG.nodes.find(n=>n.jenis==='tamat'&&n.hasil==='selesai');
+  html+=done?`<button type="button" class="fc-pill end${F.step===done.id?' on':''}" data-s="${done.id}">✓ ${esc(done.nama)} · ${cnt[done.id].n}</button>`:'<div class="fc-pill">TAMAT</div>';
+  wrap.innerHTML=`<div class="fc">${html}</div>`;
   wrap.querySelectorAll('[data-s]').forEach(b=>{const go=()=>{F.step=F.step===b.dataset.s?'':b.dataset.s;F.lane='';renderDash();};b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter')go();};});
-  const lg=CFG.phases.map(p=>`<span><i class="sw" style="background:${phaseColor(p)}"></i>${esc(p.nama)}</span>`).join('');
-  $('flowfoot').innerHTML=lg+'<span><i class="dm"></i>keputusan / kelulusan</span><span><i class="sd c"></i>lewat SLA</span><span style="margin-left:auto">Panjang bar = SLA · nombor = CAPEX di langkah itu · klik baris untuk tapis</span>';
+  const tot=path.reduce((a,n)=>a+(n.sla||0),0);
+  $('flowfoot').innerHTML=`<span><i class="sw" style="background:var(--warn)"></i>gelung ulang (kiri)</span><span><i class="sw" style="background:var(--crit)"></i>tolak / KIV (kanan)</span><span><i class="sw" style="background:var(--brand)"></i>suapan data</span><span><i class="sd g"></i><i class="sd w"></i><i class="sd c"></i>status SLA</span><span style="margin-left:auto">Sasaran kitaran (jumlah SLA) <b class="num">${tot} hari</b> · klik kad untuk tapis senarai</span>`;
 }
 /* Paparan ringkas: (1) siapa pegang CAPEX sekarang, (2) 6 fasa kiri→kanan dengan langkah & bilangan */
 function renderSimple(wrap){
@@ -1186,8 +1220,9 @@ function editNode(id,jenisBaru){
       <label class="full">Nama<input name="nama" id="eNama" required value="${esc(n.nama)}"></label>
       <label>Kod<input name="kod" id="eKod" value="${esc(n.kod||'')}" maxlength="6" placeholder="cth: G1"></label>
       <label>SLA setiap pelulus (hari)<input name="sla" id="eSla" type="number" min="1" step="1" value="${n.sla??''}" placeholder="Kosong = tiada SLA"></label>
+      <label class="full">Keterangan (satu baris = satu poin)<textarea name="desc" id="eDesc" rows="3">${esc(descOf(n).join('\n'))}</textarea></label>
       <div class="preview">Pelulus diambil daripada <b>Matriks had kelulusan</b> (tab Pengguna & jabatan) mengikut nilai permohonan, dari tahap terendah ke atas.</div>`,
-      v=>done({nama:v.nama.trim(),kod:(v.kod||'').trim(),sla:v.sla?+v.sla:null}),{onDelete:del});
+      v=>done({nama:v.nama.trim(),kod:(v.kod||'').trim(),sla:v.sla?+v.sla:null,desc:(v.desc||'').split('\n').map(x=>x.trim()).filter(Boolean)}),{onDelete:del});
     return;
   }
   dialog(id?'Ubah langkah':'Langkah baru',`
@@ -1196,8 +1231,9 @@ function editNode(id,jenisBaru){
     <label>Pengguna (user)<select name="userId" id="eUser" required>${opt('','— Pilih pengguna —',n.userId)}${userOptions(n.userId)}</select></label>
     <label>Jabatan<select name="jabatan" id="eJab">${deptOptions(n.jabatan,'Ikut jabatan pengguna')}</select></label>
     <label>SLA (hari)<input name="sla" id="eSla" type="number" min="1" step="1" value="${n.sla??''}" placeholder="Kosong = tiada SLA"></label>
+    <label class="full">Keterangan (satu baris = satu poin)<textarea name="desc" id="eDesc" rows="3">${esc(descOf(n).join('\n'))}</textarea></label>
     <label class="full" style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" name="keputusan" id="eKep" value="1" ${n.keputusan?'checked':''} style="min-height:0">Titik keputusan / kelulusan (◇)</label>`,
-    v=>done({nama:v.nama.trim(),kod:(v.kod||'').trim(),userId:v.userId,jabatan:v.jabatan,sla:v.sla?+v.sla:null,keputusan:v.keputusan==='1'}),{onDelete:del});
+    v=>done({nama:v.nama.trim(),kod:(v.kod||'').trim(),userId:v.userId,jabatan:v.jabatan,sla:v.sla?+v.sla:null,keputusan:v.keputusan==='1',desc:(v.desc||'').split('\n').map(x=>x.trim()).filter(Boolean)}),{onDelete:del});
 }
 function editEdge(id,isNew){
   const e=CFG.edges.find(x=>x.id===id); if(!e) return;

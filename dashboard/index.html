@@ -172,6 +172,41 @@ svg.edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .segc button{border:0;background:none;border-radius:14px;padding:2px 12px;cursor:pointer;color:var(--text-2);min-height:28px}
 .segc button:hover{color:var(--text)}
 .segc button.on{background:#e8590c;color:#fff}
+.segc.v button.on{background:var(--brand)}
+/* Paparan ringkas: siapa pegang + 6 fasa berturutan */
+.own{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.own button{all:unset;cursor:pointer;border:1px solid var(--border);border-top:4px solid var(--pc);border-radius:8px;padding:10px 12px;background:var(--surface);display:grid;gap:2px}
+.own button:hover{border-color:var(--pc)}
+.own button.on{box-shadow:0 0 0 2px var(--pc)}
+.own button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.own .t{font-size:12px;color:var(--text-2)}
+.own .v{font-size:22px;font-weight:600;color:var(--text)}
+.own .s{font-size:12px;color:var(--text-2)} .own .s b{color:var(--crit-text)}
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px;position:relative}
+.ph{border:1px solid var(--border);border-radius:8px;background:var(--surface-2);display:flex;flex-direction:column;min-width:0;position:relative}
+.ph:not(:last-child)::after{content:"›";position:absolute;right:-17px;top:14px;font-size:22px;line-height:1;color:var(--text-3)}
+.ph-hd{padding:10px 12px;border-bottom:1px solid var(--border);display:grid;gap:2px}
+.ph-hd .no{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--text);color:var(--surface);font-size:11px;font-weight:700;margin-right:6px;vertical-align:1px}
+.ph-hd b{font-size:13px}
+.ph-hd .m{font-size:12px;color:var(--text-2)} .ph-hd .m .late{color:var(--crit-text);font-weight:600}
+.ph ul{list-style:none;margin:0;padding:8px;display:grid;gap:6px}
+.st{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;align-items:start;padding:7px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--pc)}
+.st:hover{border-color:var(--pc)}
+.st.on{box-shadow:0 0 0 2px var(--brand)}
+.st:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.st.zero{opacity:.5}
+.st .k{font-weight:700;font-size:12px;color:var(--pc)}
+.st .n{font-size:12px;font-weight:600;line-height:1.35}
+.st .c{font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
+.st .o{grid-column:2/4;font-size:11px;color:var(--text-2);line-height:1.35}
+.st .o .lt{color:var(--crit-text);font-weight:600}
+.outc{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center;font-size:12px;color:var(--text-2)}
+.outc button{all:unset;cursor:pointer;border:1.5px solid currentColor;border-radius:14px;padding:3px 12px;font-weight:600}
+.outc button.on{box-shadow:0 0 0 2px var(--brand)}
+.outc .selesai{color:var(--good-text)} .outc .ditolak{color:var(--crit-text)} .outc .digantung{color:var(--warn-text)}
+@media (max-width:1100px){.pipe{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:641px) and (max-width:1100px){.ph:nth-child(3n)::after{display:none}}
+@media (max-width:640px){.pipe{grid-template-columns:1fr;gap:18px}.ph:not(:last-child)::after{content:"⌄";display:block;right:auto;left:50%;top:auto;bottom:-19px;font-size:18px}}
 
 .grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
 
@@ -700,8 +735,9 @@ function edgeLegend(){
 }
 
 /* =================== DASHBOARD =================== */
-const F={step:'',q:'',jab:'',kat:'',sla:''};
+const F={step:'',lane:'',q:'',jab:'',kat:'',sla:''};
 let FM='tonjol'; try{const m=localStorage.getItem('capexFlowMode');if(['tonjol','tiada','warna'].includes(m))FM=m;}catch(e){}
+let FV='ringkas'; try{const m=localStorage.getItem('capexFlowView');if(['ringkas','terperinci'].includes(m))FV=m;}catch(e){}
 function stepMatch(it){
   if(!F.step) return true;
   const n=N(F.step); if(!n) return true;
@@ -712,6 +748,7 @@ function stepMatch(it){
 function filtered(){
   return DATA.filter(it=>{
     if(!stepMatch(it)) return false;
+    if(F.lane){if(it.status!=='AKTIF')return false;const {node}=ctx(it);if(!node||(phaseOfNode(node)||{}).id!==F.lane)return false;}
     if(F.jab&&it.jabatan!==F.jab) return false;
     if(F.kat&&it.kategori!==F.kat) return false;
     if(F.sla&&slaOf(it)!==F.sla) return false;
@@ -742,17 +779,46 @@ function renderKPI(){
 function renderFlow(){
   const wrap=$('flow');
   if(CFG.nodes.length<=1){wrap.innerHTML='<div class="empty">Belum ada workflow. Buka tab <b>Reka workflow</b> untuk melukis langkah dan garisan, atau Import JSON.</div>';$('flowfoot').innerHTML='';return;}
+  const act=DATA.filter(it=>it.status==='AKTIF'),sc={g:0,w:0,c:0};act.forEach(it=>{sc[slaOf(it)||'g']++;});const pc=x=>act.length?x/act.length*100:0;
+  const vSeg=`<span class="segc v" role="group" aria-label="Jenis paparan">${[['ringkas','Ringkas'],['terperinci','Terperinci']].map(([k2,l])=>`<button type="button" data-fv="${k2}" class="${FV===k2?'on':''}" aria-pressed="${FV===k2}">${l}</button>`).join('')}</span>`;
+  const sum=`<span><b class="num">${act.length}</b> CAPEX aktif</span><span class="sbar"><i style="width:${pc(sc.g)}%;background:var(--good)"></i><i style="width:${pc(sc.w)}%;background:var(--warn)"></i><i style="width:${pc(sc.c)}%;background:var(--crit)"></i></span><span class="num">${sc.g} dalam SLA · ${sc.w} hampir · ${sc.c} lewat</span>`;
+  const bindBar=()=>{$('flowbar').querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{FV=b.dataset.fv;try{localStorage.setItem('capexFlowView',FV);}catch(e){}renderFlow();});
+    $('flowbar').querySelectorAll('[data-fm]').forEach(b=>b.onclick=()=>{FM=b.dataset.fm;try{localStorage.setItem('capexFlowMode',FM);}catch(e){}renderFlow();});};
+  if(FV==='ringkas'){$('flowbar').innerHTML=sum+vSeg;bindBar();renderSimple(wrap);return;}
   const {html,W,H}=worldHTML('view');
   const avail=Math.max(300,wrap.clientWidth||900), k=Math.max(0.55,Math.min(1,avail/W));
   wrap.innerHTML=`<div class="vsz view m-${FM}" style="width:${W*k}px;height:${H*k}px"><div class="world" style="width:${W}px;height:${H}px;transform:scale(${k})">${html}</div></div>`;
-  const act=DATA.filter(it=>it.status==='AKTIF'),sc={g:0,w:0,c:0};act.forEach(it=>{sc[slaOf(it)||'g']++;});const pc=x=>act.length?x/act.length*100:0;
-  $('flowbar').innerHTML=`<span><b class="num">${act.length}</b> CAPEX aktif</span><span class="sbar"><i style="width:${pc(sc.g)}%;background:var(--good)"></i><i style="width:${pc(sc.w)}%;background:var(--warn)"></i><i style="width:${pc(sc.c)}%;background:var(--crit)"></i></span><span class="num">${sc.g} dalam SLA · ${sc.w} hampir · ${sc.c} lewat</span>
-    <span class="segc" role="group" aria-label="Paparan">${[['tonjol','Tonjol'],['tiada','Tiada'],['warna','Warna']].map(([k2,l])=>`<button type="button" data-fm="${k2}" class="${FM===k2?'on':''}" aria-pressed="${FM===k2}">${l}</button>`).join('')}</span>`;
-  $('flowbar').querySelectorAll('[data-fm]').forEach(b=>b.onclick=()=>{FM=b.dataset.fm;try{localStorage.setItem('capexFlowMode',FM);}catch(e){}renderFlow();});
+  $('flowbar').innerHTML=sum+`<span class="segc" role="group" aria-label="Gaya">${[['tonjol','Tonjol'],['tiada','Tiada'],['warna','Warna']].map(([k2,l])=>`<button type="button" data-fm="${k2}" class="${FM===k2?'on':''}" aria-pressed="${FM===k2}">${l}</button>`).join('')}</span>`+vSeg;
+  bindBar();
   wrap.querySelectorAll('.nd').forEach(d=>d.onclick=()=>{const n=N(d.dataset.n);if(!n||n.jenis==='mula')return;F.step=F.step===n.id?'':n.id;renderDash();});
   let worst=null;
   CFG.nodes.filter(n=>n.sla).forEach(n=>{const its=DATA.filter(it=>it.status==='AKTIF'&&(ctx(it).node||{}).id===n.id);if(!its.length)return;const avg=its.reduce((x,it)=>x+hariDi(it),0)/its.length;if(!worst||avg/n.sla>worst.r)worst={n,r:avg/n.sla,avg:Math.round(avg)};});
   $('flowfoot').innerHTML=edgeLegend()+(worst&&worst.r>1?`<span>Kesesakan utama: <b>${esc((worst.n.kod?worst.n.kod+' ':'')+worst.n.nama)}</b> — purata ${worst.avg} hari berbanding SLA ${worst.n.sla} hari</span>`:'')+'<span style="margin-left:auto">Klik kotak untuk tapis senarai</span>';
+}
+/* Paparan ringkas: (1) siapa pegang CAPEX sekarang, (2) 6 fasa kiri→kanan dengan langkah & bilangan */
+function renderSimple(wrap){
+  const cnt=countsView(), act=DATA.filter(it=>it.status==='AKTIF');
+  const laneOf=n=>phaseOfNode(n);
+  const own=CFG.phases.map(p=>{const its=act.filter(it=>{const {node}=ctx(it);return node&&laneOf(node)===p;});
+    return {p,n:its.length,rm:its.reduce((a,b)=>a+b.nilai,0),late:its.filter(it=>slaOf(it)==='c').length};});
+  const steps=CFG.nodes.filter(n=>n.jenis==='langkah'||n.jenis==='matriks');
+  const R=rowLayout();
+  const byRow=R.map(o=>({o,list:steps.filter(n=>{const [,h]=size(n,'edit');const r=rowAt(n.y+h/2);return r&&r.r.id===o.r.id;}).sort((a,b)=>a.y-b.y||a.x-b.x)})).filter(x=>x.list.length);
+  const stepBtn=n=>{const c=cnt[n.id],p=laneOf(n),sd=c.late?'c':c.warn?'w':c.n?'g':'';
+    return `<li><button type="button" class="st${c.n?'':' zero'}${F.step===n.id?' on':''}" data-s="${n.id}" style="--pc:${phaseColor(p)}" title="${esc(n.nama)}">
+      <span class="k">${esc(n.kod||'•')}</span><span class="n">${esc(n.nama)}</span><span class="c num"><i class="sd ${sd}"></i>${c.n}</span>
+      <span class="o">${esc(p?p.nama:'')}${n.sla?` · SLA ${n.sla} hari`:''}${c.late?` · <span class="lt">⚠ ${c.late} lewat</span>`:''}</span></button></li>`;};
+  const ends=CFG.nodes.filter(n=>n.jenis==='tamat');
+  wrap.innerHTML=`
+    <div class="sect" style="margin-top:0">Siapa pegang CAPEX sekarang</div>
+    <div class="own">${own.map(o=>`<button type="button" data-l="${o.p.id}" class="${F.lane===o.p.id?'on':''}" style="--pc:${phaseColor(o.p)}"><span class="t">${esc(o.p.nama)}</span><span class="v num">${o.n}</span><span class="s num">${fmtRM(o.rm)}${o.late?` · <b>⚠ ${o.late} lewat</b>`:''}</span></button>`).join('')}</div>
+    <div class="sect">Aliran ikut fasa (kiri → kanan)</div>
+    <div class="pipe">${byRow.map((x,i)=>{const ids=x.list.map(n=>n.id),tot=ids.reduce((a,id)=>a+cnt[id].n,0),rm=ids.reduce((a,id)=>a+cnt[id].rm,0),lt=ids.reduce((a,id)=>a+cnt[id].late,0);
+      return `<section class="ph"><div class="ph-hd"><b><span class="no">${i+1}</span>${esc(x.o.r.nama)}</b><span class="m num">${tot} CAPEX · ${fmtRM(rm)}${lt?` · <span class="late">⚠ ${lt}</span>`:''}</span></div><ul>${x.list.map(stepBtn).join('')}</ul></section>`;}).join('')}</div>
+    <div class="outc"><span>Keputusan akhir:</span>${ends.map(n=>`<button type="button" class="${n.hasil}${F.step===n.id?' on':''}" data-s="${n.id}">${{selesai:'✓',ditolak:'✕',digantung:'⏸'}[n.hasil]||''} ${esc(n.nama)} · ${cnt[n.id].n}</button>`).join('')}</div>`;
+  wrap.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{F.step=F.step===b.dataset.s?'':b.dataset.s;F.lane='';renderDash();});
+  wrap.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{F.lane=F.lane===b.dataset.l?'':b.dataset.l;F.step='';renderDash();});
+  $('flowfoot').innerHTML='<span><i class="sd g"></i>dalam SLA</span><span><i class="sd w"></i>hampir SLA</span><span><i class="sd c"></i>lewat SLA</span><span style="margin-left:auto">Klik kad atau langkah untuk tapis senarai · Gelung ulang & cabang: paparan <b>Terperinci</b></span>';
 }
 function renderBars(){
   const rows=CFG.depts.filter(d=>+d.bajet>0).map(d=>{const its=DATA.filter(it=>it.jabatan===d.nama);return {j:d.nama,a:its.filter(isApproved).reduce((s,b)=>s+b.nilai,0),p:its.filter(inApproval).reduce((s,b)=>s+b.nilai,0),b:+d.bajet};});
@@ -795,7 +861,7 @@ function slaCell(it){
 }
 function renderList(){
   const list=filtered().sort((a,b)=>(slaOf(b)==='c')-(slaOf(a)==='c')||b.nilai-a.nilai);
-  const parts=[]; if(F.step&&N(F.step)) parts.push(N(F.step).nama); if(F.sla) parts.push(F.sla==='c'?'Lewat SLA':'Hampir SLA');
+  const parts=[]; if(F.step&&N(F.step)) parts.push(N(F.step).nama); if(F.lane&&P(F.lane)) parts.push('Dipegang: '+P(F.lane).nama); if(F.sla) parts.push(F.sla==='c'?'Lewat SLA':'Hampir SLA');
   $('listTitle').innerHTML=`Senarai permohonan <span class="hint">${list.length} rekod${parts.length?' · '+esc(parts.join(' · ')):''}</span>`;
   $('rows').innerHTML=list.length?list.map(it=>`<tr tabindex="0" data-id="${esc(it.id)}">
     <td class="num">${esc(it.id)}</td><td>${esc(it.tajuk)}</td><td>${esc(it.jabatan)}</td><td class="r num">${fmtFull(it.nilai)}</td>

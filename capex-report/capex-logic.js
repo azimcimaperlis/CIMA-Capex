@@ -466,7 +466,7 @@
     text(0.4, 0.78, 12.5, 0.3, [
       { text: fmtRM(T.value), bold: true }, { text: ` spent on CAPEX from ${res.cutoff} & before is still open (${T.count} CAPEX). ` },
       { text: `${fmtRM(V.capit)} is ready for Finance to capitalize`, bold: true }, { text: '; ' },
-      { text: `${fmtRM(V.waitcov)} is waiting for users to submit COV`, bold: true }, { text: '.' },
+      { text: `${fmtRM(T.notReady)} cannot be capitalized yet`, bold: true }, { text: ` (Waiting COV ${fmtRM(V.waitcov)} + WIP ${fmtRM(V.wip)}).` },
     ], { size: 11, color: COL.text });
 
     rect(0.4, 1.2, 12.53, 0.36, { fill: COL.navy });
@@ -489,9 +489,10 @@
     // Total tile
     const tx = 10.75, tw = 2.18;
     rect(tx, ky, tw, kh, { fill: COL.navy });
-    text(tx + 0.12, ky + 0.08, tw - 0.24, 0.22, `TOTAL NOT CLOSED ≤${res.cutoff}`, { size: 9, bold: true, color: 'D9E1F2' });
-    text(tx + 0.12, ky + 0.32, tw - 0.24, 0.5, fmtRM(T.value), { size: 26, bold: true, color: 'FFFFFF', valign: 'middle' });
-    text(tx + 0.12, ky + 0.84, tw - 0.24, 0.18, `${T.count} CAPEX · spent to date`, { size: 9, bold: true, color: 'FFFFFF' });
+    text(tx + 0.12, ky + 0.08, tw - 0.24, 0.22, 'CANNOT CAPITALIZE YET', { size: 9, bold: true, color: 'D9E1F2' });
+    text(tx + 0.12, ky + 0.32, tw - 0.24, 0.5, fmtRM(T.notReady), { size: 26, bold: true, color: 'FFFFFF', valign: 'middle' });
+    text(tx + 0.12, ky + 0.84, tw - 0.24, 0.18, `Waiting COV + WIP · ${c.waitcov + c.wip} CAPEX`, { size: 8.5, bold: true, color: 'FFFFFF' });
+    text(tx + 0.12, ky + 1.01, tw - 0.24, 0.16, `Total open incl. Finance: ${fmtRM(T.value)}`, { size: 7.5, color: 'D9E1F2' });
 
     // Horizontal stacked bars by vote year
     const gy = 3.12;

@@ -73,7 +73,7 @@
       <h2>1. Upload fail</h2>
       <div class="drop" id="drop">
         <div><b>Tarik &amp; lepas</b> fail Excel di sini, atau <b>klik</b> untuk pilih</div>
-        <div class="muted" style="margin-top:6px">Capex Control List + Project Tracker (tab D(i)) · NSCIPS Capex Schedule, sheet MASTER 2026 (tab D(ii)). Fail dikenal pasti secara automatik.</div>
+        <div class="muted" style="margin-top:6px">Capex Control List + Project Tracker (tab D(i)) · NSCIPS Capex Schedule, sheet MASTER 2026 (tab D(ii) &amp; D(iii)). Fail dikenal pasti secara automatik.</div>
         <input type="file" id="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
       </div>
       <div class="files">
@@ -85,7 +85,7 @@
     </section>
     <section class="card">
       <h2>2. Tetapan slaid</h2>
-      <label class="f">Prepared for (kedua-dua slaid)<input id="optPrepared"></label>
+      <label class="f">Prepared for (semua slaid)<input id="optPrepared"></label>
       <div class="row">
         <label class="f" style="flex:1">Tajuk slaid D(i)<input id="optTitle"></label>
         <label class="f" style="width:150px">Last updated<input id="optUpdated"></label>
@@ -93,6 +93,9 @@
       <div class="row">
         <label class="f" style="flex:1">Tajuk slaid D(ii)<input id="optTitle2"></label>
         <label class="f" style="width:150px">Data as at<input id="optAsAt"></label>
+      </div>
+      <div class="row">
+        <label class="f" style="flex:1">Tajuk slaid D(iii)<input id="optTitle3"></label>
       </div>
       <div class="row">
         <label class="f" style="width:140px">Entity<input id="optEntity"></label>
@@ -104,7 +107,7 @@
   <section class="card">
     <div class="row" style="justify-content:space-between;margin-bottom:12px">
       <div class="row"><h2 style="margin:0">3. Preview</h2>
-        <div class="tabs"><button id="tab1" class="on">D(i) CAPEX 2026</button><button id="tab2">D(ii) CAPEX ≤2025</button></div></div>
+        <div class="tabs"><button id="tab1" class="on">D(i) CAPEX 2026</button><button id="tab2">D(ii) CAPEX ≤2025</button><button id="tab3">D(iii) Movement</button></div></div>
       <div class="row">
         <button id="btnPptx" disabled>⬇ Download PowerPoint</button>
       </div>
@@ -130,6 +133,15 @@
     <div class="tablewrap"><table>
       <thead><tr><th>Vote</th><th>Tahun</th><th>Tajuk</th><th>Dept</th><th>Kategori</th><th class="r">Spent to Date (Q)</th><th>Status · Details</th><th>Remarks</th></tr></thead>
       <tbody id="tbody2"></tbody>
+    </table></div>
+  </section>
+  <section class="card" id="detail3" style="display:none">
+    <h2>4. Senarai CAPEX ≤2025 dengan vote no. (Approved Budget)</h2>
+    <div id="warnings3"></div>
+    <div class="filter" id="filter3"></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vote</th><th>Tahun</th><th>Tajuk</th><th>Dept</th><th>Kategori</th><th class="r">Approved Budget (A)</th><th>Status · Details</th></tr></thead>
+      <tbody id="tbody3"></tbody>
     </table></div>
   </section>
   <section class="card rules">
@@ -187,6 +199,30 @@
         <li>Tinggi bar = nilai RM (lajur Q).</li>
       </ul>
     </details>
+
+    <details>
+      <summary>Slaid D(iii) — CAPEX Movement by Vote Year (fail 3: NSCIPS Capex Schedule)</summary>
+      <h4>Fail 3: NSCIPS Capex Schedule → sheet <code>MASTER 2026</code> sahaja</h4>
+      <ul>
+        <li>Lajur dibaca: <code>STATUS CAPEX</code>, <code>VOTE NO</code>, <code>YEAR</code>, <code>DESCRIPTION</code>, <code>APPROVED BUDGET (A)</code>.</li>
+        <li><b>Nilai RM = Approved Budget (A)</b> — untuk lihat jumlah CAPEX yang diluluskan setiap tahun.</li>
+        <li><b>Skop:</b> YEAR ≤ 2025 dan ada vote no. Semua status dikira (termasuk Closed &amp; Cancelled).</li>
+        <li><b>Diabaikan:</b> vote siri <code>C</code> (vote 2026), vote kosong / <code>0000</code> (Capex General), baris subtotal (disenaraikan sebagai amaran).</li>
+      </ul>
+      <h4>Kategori (STATUS CAPEX sahaja)</h4>
+      <table>
+        <tr><th>Kategori</th><th>STATUS CAPEX</th></tr>
+        <tr><td>Capitalised</td><td>Closed</td></tr>
+        <tr><td>Waiting to capitalise</td><td>For Closure</td></tr>
+        <tr><td>WIP</td><td>WIP, Pending Approval</td></tr>
+        <tr><td>Cancel / Defer</td><td>Cancelled</td></tr>
+      </table>
+      <h4>Pengiraan</h4>
+      <ul>
+        <li><b>Kumpulan tahun:</b> ≤2021, 2022, 2023, 2024, 2025 (ikut lajur YEAR). Satu bar setiap tahun.</li>
+        <li>Tinggi bar = jumlah Approved Budget tahun itu; warna = pecahan ikut kategori. (n) = bilangan CAPEX.</li>
+      </ul>
+    </details>
   </section>
 </main>
 
@@ -198,9 +234,9 @@
   const today = () => { const d = new Date(); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map(n => String(n).padStart(2, '0')).join('/'); };
   const saved = JSON.parse(localStorage.getItem(LS) || '{}');
   const state = {
-    control: null, tracker: null, schedule: null, res: null, res2: null, filter: 'all', filter2: 'all', tab: 1,
+    control: null, tracker: null, schedule: null, res: null, res2: null, res3: null, filter: 'all', filter2: 'all', filter3: 'all', tab: 1,
     opt: Object.assign({
-      title: 'D(i). CAPEX Progress — BK Plant 2026', title2: 'D(ii). CAPEX 2025 & Before — BK Plant', prepared: 'Prepared for MORPH', entity: 'NSCI PS',
+      title: 'D(i). CAPEX Progress — BK Plant 2026', title2: 'D(ii). CAPEX 2025 & Before — BK Plant', title3: 'D(iii). CAPEX Movement by Vote Year — BK Plant', prepared: 'Prepared for MORPH', entity: 'NSCI PS',
       extra: 'C114', completed: [],
     }, saved),
   };
@@ -208,7 +244,7 @@
   const save = () => { const o = Object.assign({}, state.opt); delete o.updated; delete o.asAt; localStorage.setItem(LS, JSON.stringify(o)); };
 
   // --- settings inputs
-  [['optTitle', 'title'], ['optTitle2', 'title2'], ['optPrepared', 'prepared'], ['optUpdated', 'updated'], ['optAsAt', 'asAt'], ['optEntity', 'entity'], ['optExtra', 'extra']].forEach(([id, k]) => {
+  [['optTitle', 'title'], ['optTitle2', 'title2'], ['optTitle3', 'title3'], ['optPrepared', 'prepared'], ['optUpdated', 'updated'], ['optAsAt', 'asAt'], ['optEntity', 'entity'], ['optExtra', 'extra']].forEach(([id, k]) => {
     const el = $(id); el.value = state.opt[k];
     el.addEventListener('input', () => { state.opt[k] = el.value; save(); run(); });
   });
@@ -248,28 +284,30 @@
 
   // --- analysis + render
   function run() {
-    state.res = null; state.res2 = null;
+    state.res = null; state.res2 = null; state.res3 = null;
     if (state.control && state.tracker) {
       const res = L.analyze(state.control, state.tracker, {
         entity: state.opt.entity, extraVotes: state.opt.extra.split(/[,\s]+/).filter(Boolean), completed: state.opt.completed,
       });
       if (res.items.length) state.res = res; else showErr(`Tiada CAPEX dijumpai untuk entity "${state.opt.entity}".`);
     }
-    if (state.schedule) state.res2 = L.analyzeLegacy(state.schedule, { cutoff: 2025 });
+    if (state.schedule) { state.res2 = L.analyzeLegacy(state.schedule, { cutoff: 2025 }); state.res3 = L.analyzeMovement(state.schedule, { cutoff: 2025 }); }
     if (state.tab === 1 && !state.res && state.res2) state.tab = 2;
-    if (state.tab === 2 && !state.res2 && state.res) state.tab = 1;
-    $('tab1').className = state.tab === 1 ? 'on' : ''; $('tab2').className = state.tab === 2 ? 'on' : '';
-    $('detail').style.display = 'none'; $('detail2').style.display = 'none';
+    if (state.tab !== 1 && !state.res2 && state.res) state.tab = 1;
+    [1, 2, 3].forEach(n => { $('tab' + n).className = state.tab === n ? 'on' : ''; });
+    ['detail', 'detail2', 'detail3'].forEach(id => { $(id).style.display = 'none'; });
     if (state.tab === 1 && state.res) { renderSlide(L.layout(state.res, meta())); renderTable(state.res); }
     else if (state.tab === 2 && state.res2) { renderSlide(L.layoutLegacy(state.res2, meta2())); renderTable2(state.res2); }
-    else { $('stage').innerHTML = ''; $('emptyMsg').style.display = ''; $('emptyMsg').textContent = state.tab === 1 ? 'Upload Capex Control List + Project Tracker untuk slaid D(i).' : 'Upload NSCIPS Capex Schedule untuk slaid D(ii).'; }
-    $('btnPptx').disabled = !(state.res || state.res2);
-    $('btnPptx').textContent = '⬇ Download PowerPoint' + ((state.res && state.res2) ? ' (2 slaid)' : '');
+    else if (state.tab === 3 && state.res3) { renderSlide(L.layoutMovement(state.res3, meta3())); renderTable3(state.res3); }
+    else { $('stage').innerHTML = ''; $('emptyMsg').style.display = ''; $('emptyMsg').textContent = state.tab === 1 ? 'Upload Capex Control List + Project Tracker untuk slaid D(i).' : `Upload NSCIPS Capex Schedule untuk slaid D(${state.tab === 2 ? 'ii' : 'iii'}).`; }
+    const n = (state.res ? 1 : 0) + (state.res2 ? 2 : 0);
+    $('btnPptx').disabled = !n;
+    $('btnPptx').textContent = '⬇ Download PowerPoint' + (n > 1 ? ` (${n} slaid)` : '');
   }
-  $('tab1').onclick = () => { state.tab = 1; run(); };
-  $('tab2').onclick = () => { state.tab = 2; run(); };
+  [1, 2, 3].forEach(n => { $('tab' + n).onclick = () => { state.tab = n; run(); }; });
   const meta = () => ({ title: state.opt.title, prepared: state.opt.prepared, updated: state.opt.updated });
   const meta2 = () => ({ title: state.opt.title2, prepared: state.opt.prepared, updated: state.opt.asAt });
+  const meta3 = () => ({ title: state.opt.title3, prepared: state.opt.prepared, updated: state.opt.asAt });
 
   const PX = 100, PT = 100 / 72;
   function renderSlide(prims) {
@@ -371,6 +409,27 @@
     $('detail2').style.display = '';
   }
 
+  function renderTable3(res) {
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const S = Object.fromEntries(L.MSTAT.map(s => [s.key, s]));
+    const f = state.filter3;
+    const btn = (k, label) => `<button data-f="${k}" class="${f === k ? 'on' : ''}">${label}</button>`;
+    $('filter3').innerHTML = [btn('all', `Semua (${res.total.count})`)]
+      .concat(res.buckets.map(b => btn('y:' + b.name, `${b.name} (${b.count})`)))
+      .concat(res.statuses.map(s => btn('s:' + s.key, `${s.name} (${res.total.counts[s.key]})`))).join('');
+    $('filter3').querySelectorAll('button').forEach(b => b.onclick = () => { state.filter3 = b.dataset.f; renderTable3(res); });
+    const rows = res.items.filter(i => f === 'all' || (f.startsWith('y:') ? i.bucket === f.slice(2) : i.mkey === f.slice(2)))
+      .sort((a, b) => a.year - b.year || String(a.vote).localeCompare(String(b.vote)));
+    $('tbody3').innerHTML = rows.map(i => `<tr><td><b>${esc(i.vote)}</b></td><td>${i.year}</td><td>${esc(i.title)}</td><td>${esc(i.dept)}</td>
+      <td><span class="chip" style="background:#${S[i.mkey].color}33;color:#${S[i.mkey].txt}">${esc(S[i.mkey].name)}</span></td>
+      <td class="r"><b>${L.fmtRM(i.value)}</b></td>
+      <td class="muted">${esc([i.status, i.details].filter(Boolean).join(' · '))}</td></tr>`).join('');
+    const w = [`Semua status dikira (Closed, For Closure, WIP, Pending Approval, Cancelled). Tidak dikira: vote siri C (${res.cVotes.join(', ') || 'tiada'}).`];
+    if (res.excluded.length) w.push(`<b>Tidak dikira</b>: ${res.excluded.map(i => esc(`${i.vote || '(kosong)'} ${i.title} (${i.year}) — ${i.why}, ${L.fmtRM(i.appr)}`)).join('; ')}`);
+    $('warnings3').innerHTML = `<div class="warn" style="margin-bottom:10px">${w.join('<br>')}</div>`;
+    $('detail3').style.display = '';
+  }
+
   // --- PPTX export (all slides available)
   $('btnPptx').addEventListener('click', async () => {
     if (!state.res && !state.res2) return;
@@ -378,6 +437,7 @@
     pptx.layout = 'LAYOUT_WIDE';
     if (state.res) L.toPptx(pptx, L.layout(state.res, meta()), meta());
     if (state.res2) L.toPptx(pptx, L.layoutLegacy(state.res2, meta2()), meta2());
+    if (state.res3) L.toPptx(pptx, L.layoutMovement(state.res3, meta3()), meta3());
     const d = state.opt.updated.replace(/\//g, '-');
     await pptx.writeFile({ fileName: `CAPEX_Progress_BK_${d}.pptx` });
   });

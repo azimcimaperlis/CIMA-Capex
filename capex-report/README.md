@@ -25,4 +25,12 @@ Fail ke-3: **NSCIPS Capex Schedule** — sheet `MASTER 2026` (dibaca sheet ini s
   - *Waiting COV* — For Closure + DETAILS lain/kosong → belum boleh (COV belum diterima).
   - *WIP* — belum boleh (projek masih berjalan).
 - **Kumpulan tahun**: ≤2021, 2022, 2023, 2024, 2025. Tinggi bar = RM.
-- Download PowerPoint mengandungi kedua-dua slaid jika ketiga-tiga fail dimuat naik.
+
+## Tab D(iii) — CAPEX Movement by Vote Year
+Fail sama (NSCIPS Capex Schedule, sheet `MASTER 2026`).
+- **Nilai RM = Approved Budget (A)**.
+- **Skop**: YEAR ≤ 2025 dan ada vote no. Semua status dikira. Diabaikan: vote siri C, vote kosong / `0000` (Capex General).
+- **Kategori (STATUS CAPEX)**: *Capitalised* = Closed · *Waiting to capitalise* = For Closure · *WIP* = WIP + Pending Approval · *Cancel / Defer* = Cancelled.
+- Satu bar setiap tahun (≤2021, 2022–2025); jadual di bawah graf tunjuk RM dan bilangan CAPEX.
+
+Download PowerPoint mengandungi semua slaid yang datanya ada (D(i) perlukan fail 1+2; D(ii) & D(iii) perlukan fail 3).

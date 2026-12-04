@@ -57,6 +57,7 @@
 
   function detectKind(wb) {
     const names = wb.SheetNames.map(norm);
+    if (names.some(n => n === 'master 2026' || /^master 20\d\d$/.test(n))) return 'schedule';
     if (names.some(n => n.includes('master capex list'))) return 'control';
     if (names.some(n => n.includes('capex project'))) return 'tracker';
     return null;
@@ -156,6 +157,7 @@
     const kind = detectKind(wb);
     if (kind === 'control') return { kind, rows: parseControl(XLSX, wb) };
     if (kind === 'tracker') return { kind, rows: parseTracker(XLSX, wb) };
+    if (kind === 'schedule') { const p = parseSchedule(XLSX, wb); return { kind, rows: p.rows, asAt: p.asAt }; }
     // Fallback: try both
     try { return { kind: 'tracker', rows: parseTracker(XLSX, wb) }; } catch (e) { /* ignore */ }
     return { kind: 'control', rows: parseControl(XLSX, wb) };
@@ -366,6 +368,194 @@
     return P;
   }
 
+
+  // ---------- Capex Schedule (MASTER 2026): CAPEX 2025 & before ----------
+  function parseSchedule(XLSX, wb) {
+    const name = wb.SheetNames.find(n => /^master 20\d\d$/.test(norm(n)));
+    if (!name) throw new Error('Sheet "MASTER 2026" tidak dijumpai dalam Capex Schedule.');
+    const ws = wb.Sheets[name];
+    const ref = XLSX.utils.decode_range(ws['!ref']);
+    ref.e.c = Math.min(ref.e.c, 45); // sheet has thousands of empty columns
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true, range: ref });
+    const hi = findHeader(rows, ['status capex', 'vote no', 'year']);
+    if (hi < 0) throw new Error('Header (STATUS CAPEX / VOTE NO / YEAR) tidak dijumpai dalam MASTER 2026.');
+    const h = rows[hi], h2 = rows[hi + 1] || [], h3 = rows[hi + 2] || [];
+    const at = (row, test) => colIndex(row, test);
+    const C = {
+      status: at(h, x => x === 'status capex'), vote: at(h, x => x === 'vote no'), year: at(h, x => x === 'year'),
+      dept: at(h, x => x === 'department'), loc: at(h, x => x === 'location'), pic: at(h, x => x.startsWith('person in')),
+      desc: at(h, x => x === 'description'),
+      budget: at(h3, x => x.startsWith('budget/')),
+      appr: at(h2, x => x === 'approved'), est: at(h2, x => x.startsWith('estimated total')),
+      phase: at(h2, x => x === 'phase'), details: at(h2, x => x === 'details'), remarks: at(h2, x => x === 'remarks'),
+    };
+    if (C.budget < 0) C.budget = C.status - 1;
+    // "as at" date, e.g. 31.10.2026 near the header
+    let asAt = '';
+    for (let i = 0; i < hi + 6 && !asAt; i++) (rows[i] || []).forEach(c => { const m = String(c == null ? '' : c).match(/^(\d{1,2})[./](\d{1,2})[./](20\d\d)$/); if (m && !asAt) asAt = `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}`; });
+    const out = [];
+    for (let i = hi + 1; i < rows.length; i++) {
+      const r = rows[i] || [];
+      const year = parseInt(r[C.year], 10), status = String(r[C.status] || '').trim(), budget = String(r[C.budget] || '').trim();
+      if (!year || !status || !budget) continue; // skips subtotal rows (no budget flag)
+      out.push({
+        status, budget, year, vote: String(r[C.vote] == null ? '' : r[C.vote]).trim(),
+        dept: String(r[C.dept] || '').trim(), title: String(r[C.desc] || '').trim(),
+        appr: num(r[C.appr]), est: num(r[C.est]),
+        phase: String(r[C.phase] || '').replace(/^please select$/i, '').trim(), details: String(r[C.details] || '').replace(/^please select$/i, '').trim(),
+        remarks: String(r[C.remarks] || '').trim(),
+      });
+    }
+    if (!out.length) throw new Error('Tiada baris CAPEX dijumpai dalam MASTER 2026.');
+    return { rows: out, asAt };
+  }
+
+  const LSTAT = [
+    { key: 'wip', name: 'WIP', color: '6FA8DC', txt: '2F6EB5' },
+    { key: 'closure', name: 'For Closure', color: 'F5C26B', txt: 'B7791F' },
+    { key: 'closed', name: 'Closed', color: '6CC070', txt: '2E7D32' },
+    { key: 'cancelled', name: 'Cancelled', color: 'ADB9CA', txt: '5B6B80' },
+    { key: 'other', name: 'Other', color: 'C9A0DC', txt: '6A3D8A' },
+  ];
+  const statKey = s => { s = norm(s); return s === 'wip' ? 'wip' : s.startsWith('for closure') ? 'closure' : s === 'closed' ? 'closed' : s.startsWith('cancel') ? 'cancelled' : 'other'; };
+
+  function analyzeLegacy(rows, opt) {
+    opt = Object.assign({ cutoff: 2025 }, opt || {});
+    const cut = opt.cutoff, first = cut - 3;
+    const excluded = [];
+    const items = [];
+    rows.forEach(r => {
+      if (r.year > cut) return;
+      const it = Object.assign({}, r, { skey: statKey(r.status) });
+      if (it.appr <= 0 && it.skey !== 'cancelled') { excluded.push(it); return; }
+      it.bucket = r.year < first ? `≤${first - 1}` : String(r.year);
+      it.pct = it.appr > 0 ? it.est / it.appr : 0;
+      items.push(it);
+    });
+    const bucketNames = [`≤${first - 1}`].concat([0, 1, 2, 3].map(k => String(first + k)));
+    const sum = (list, f) => list.reduce((a, b) => a + f(b), 0);
+    const summarize = list => {
+      const live = list.filter(i => i.skey !== 'cancelled'), open = list.filter(i => i.skey === 'wip' || i.skey === 'closure');
+      const counts = {}; LSTAT.forEach(s => { counts[s.key] = list.filter(i => i.skey === s.key).length; });
+      const openAppr = sum(open, i => i.appr), openSpent = sum(open, i => i.est);
+      return { count: list.length, counts, appr: sum(live, i => i.appr), openAppr, openSpent, openPct: openAppr ? openSpent / openAppr : 0 };
+    };
+    const buckets = bucketNames.map(b => Object.assign({ name: b, items: items.filter(i => i.bucket === b) }, summarize(items.filter(i => i.bucket === b))));
+    const total = summarize(items);
+    const wip = items.filter(i => i.skey === 'wip');
+    const wipS = { count: wip.length, appr: sum(wip, i => i.appr), spent: sum(wip, i => i.est) };
+    wipS.pct = wipS.appr ? wipS.spent / wipS.appr : 0;
+    const topWip = wip.slice().sort((a, b) => (b.appr - b.est) - (a.appr - a.est));
+    return { items, buckets, total, wip: wipS, topWip, excluded, cutoff: cut, statuses: LSTAT.filter(s => total.counts[s.key] > 0) };
+  }
+
+  function layoutLegacy(res, meta) {
+    meta = Object.assign({ title: `D(ii). CAPEX ${res.cutoff} & Before — BK Plant`, prepared: 'Prepared for MORPH', updated: '' }, meta || {});
+    const P = [];
+    const rect = (x, y, w, h, o) => P.push(Object.assign({ t: 'rect', x, y, w, h }, o));
+    const text = (x, y, w, h, runs, o) => P.push(Object.assign({ t: 'text', x, y, w, h, runs: typeof runs === 'string' ? [{ text: runs }] : runs }, o));
+    const line = (x1, y1, x2, y2, o) => P.push(Object.assign({ t: 'line', x1, y1, x2, y2 }, o));
+    const pct = v => Math.round(v * 100) + '%';
+    const T = res.total, c = T.counts;
+
+    text(0.4, 0.22, 12.5, 0.55, meta.title, { size: 26, bold: true, color: COL.navy });
+    text(0.4, 0.78, 12.5, 0.3, [
+      { text: `${T.count} CAPEX from ${res.cutoff} & before — ` }, { text: `${c.wip} still WIP`, bold: true },
+      { text: ` (${fmtRM(res.wip.appr)}, ${pct(res.wip.pct)} spent), ` }, { text: `${c.closure} For Closure`, bold: true },
+      { text: `, ${c.closed} Closed and ${c.cancelled} Cancelled.` },
+    ], { size: 11, color: COL.text });
+
+    rect(0.4, 1.2, 12.53, 0.36, { fill: COL.navy });
+    rect(0.48, 1.25, 0.26, 0.26, { fill: 'FFFFFF' });
+    text(0.48, 1.25, 0.26, 0.26, '2', { size: 10, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
+    text(0.85, 1.2, 8, 0.36, `CAPEX ≤${res.cutoff} — STATUS BY VOTE YEAR (No. of CAPEX)`, { size: 12, bold: true, color: 'FFFFFF', valign: 'middle' });
+    text(9.4, 1.2, 3.45, 0.36, meta.prepared, { size: 9, italic: true, color: 'FFFFFF', align: 'right', valign: 'middle' });
+
+    // Legend
+    let lx = 0.95;
+    res.statuses.forEach(s => {
+      rect(lx, 1.74, 0.16, 0.16, { fill: s.color, radius: 0.03 });
+      text(lx + 0.22, 1.7, 1.3, 0.24, `${s.name} (${c[s.key]})`, { size: 9, color: COL.text, valign: 'middle' });
+      lx += 1.6;
+    });
+
+    // Stacked bars per vote year
+    const fx = 0.95, fw = 9.6, n = res.buckets.length, gap = 0.12, cw = (fw - gap * (n - 1)) / n;
+    const colX = i => fx + i * (cw + gap);
+    const base = 4.95, top = 2.35, maxN = Math.max(1, ...res.buckets.map(b => b.count));
+    const unit = (base - top) / maxN;
+    line(0.95, base, 10.55, base, { color: '7F7F7F', w: 1.5 });
+    res.buckets.forEach((b, i) => {
+      const bw = cw * 0.5, bx = colX(i) + (cw - bw) / 2;
+      let y = base;
+      LSTAT.forEach(s => {
+        const k = b.counts[s.key]; if (!k) return;
+        const h = k * unit; y -= h;
+        rect(bx, y, bw, h, { fill: s.color, line: 'FFFFFF', lineW: 0.75 });
+        if (h >= 0.2) text(bx, y, bw, h, String(k), { size: 10, bold: true, color: s.key === 'closure' ? '5A3E00' : 'FFFFFF', align: 'center', valign: 'middle' });
+      });
+      text(bx - 0.3, y - 0.3, bw + 0.6, 0.26, String(b.count), { size: 13, bold: true, color: COL.navy, align: 'center', valign: 'bottom' });
+    });
+
+    // Year cards
+    const cy = 5.12, ch = 1.83;
+    res.buckets.forEach((b, i) => {
+      const x = colX(i);
+      rect(x, cy, cw, ch, { fill: 'FFFFFF', line: 'C5CEDB', lineW: 0.75 });
+      rect(x, cy, cw, 0.32, { fill: 'EEF2F7', line: 'C5CEDB', lineW: 0.75 });
+      text(x, cy, cw, 0.32, `Vote ${b.name}`, { size: 12, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
+      const mid = x + cw * 0.36;
+      text(x + 0.05, cy + 0.38, mid - x - 0.05, 0.36, String(b.count), { size: 22, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
+      text(x + 0.05, cy + 0.73, mid - x - 0.05, 0.12, 'CAPEX', { size: 5.5, color: '595959', align: 'center' });
+      line(mid, cy + 0.42, mid, cy + 0.84, { color: 'D5DCE6', w: 0.75 });
+      text(mid + 0.02, cy + 0.4, x + cw - mid - 0.06, 0.32, fmtRM(b.appr), { size: 13, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
+      text(mid + 0.02, cy + 0.73, x + cw - mid - 0.06, 0.12, 'APPROVED', { size: 5.5, color: '595959', align: 'center' });
+      // spent progress (open CAPEX)
+      const hasOpen = b.openAppr > 0;
+      text(x + 0.1, cy + 0.93, cw - 0.2, 0.18, [{ text: 'Spent (open): ' }, { text: hasOpen ? `${fmtRM(b.openSpent)} · ${pct(b.openPct)}` : '—', bold: true }], { size: 7.5, color: COL.text });
+      rect(x + 0.1, cy + 1.14, cw - 0.2, 0.09, { fill: 'E6EAF0', radius: 0.045 });
+      if (hasOpen && b.openPct > 0) rect(x + 0.1, cy + 1.14, Math.max(0.09, (cw - 0.2) * Math.min(1, b.openPct)), 0.09, { fill: b.openPct >= 0.8 ? '6CC070' : b.openPct >= 0.4 ? 'F5C26B' : 'E57373', radius: 0.045 });
+      // status breakdown
+      const parts = LSTAT.filter(s => b.counts[s.key]).map(s => `${s.name === 'For Closure' ? 'Closure' : s.name} ${b.counts[s.key]}`);
+      text(x + 0.06, cy + 1.32, cw - 0.12, 0.42, parts.join(' · '), { size: 7, color: '595959', align: 'center', valign: 'middle' });
+    });
+
+    // WIP panel — largest balance still to spend
+    const px = 10.75, pw = 2.18, py = 1.75, ph = 3.2, K = Math.min(6, res.topWip.length);
+    rect(px, py, pw, ph, { fill: 'FFFFFF', line: 'C9D3E0', lineW: 0.75 });
+    rect(px, py, pw, 0.5, { fill: COL.navy });
+    text(px + 0.1, py + 0.04, pw - 0.2, 0.24, `OPEN WIP (${res.wip.count})`, { size: 9.5, bold: true, color: 'FFFFFF' });
+    text(px + 0.1, py + 0.26, pw - 0.2, 0.2, `Top ${K} by balance to spend`, { size: 7.5, color: 'D9E1F2' });
+    const ih = (ph - 0.58) / Math.max(1, K);
+    res.topWip.slice(0, K).forEach((it, k) => {
+      const iy = py + 0.56 + k * ih;
+      text(px + 0.1, iy, 1.2, 0.18, `${it.vote} · ${it.year}`, { size: 8, bold: true, color: '2F5597' });
+      text(px + 1.0, iy, pw - 1.1, 0.18, fmtRM(it.appr), { size: 8, bold: true, color: COL.navy, align: 'right' });
+      text(px + 0.1, iy + 0.17, pw - 0.2, 0.15, it.title.length > 44 ? it.title.slice(0, 42).trim() + '…' : it.title, { size: 6.5, color: COL.text });
+      rect(px + 0.1, iy + 0.33, pw - 0.62, 0.06, { fill: 'E6EAF0', radius: 0.03 });
+      if (it.pct > 0) rect(px + 0.1, iy + 0.33, Math.max(0.06, (pw - 0.62) * Math.min(1, it.pct)), 0.06, { fill: '6FA8DC', radius: 0.03 });
+      text(px + pw - 0.5, iy + 0.28, 0.42, 0.15, pct(it.pct), { size: 6.5, color: '595959', align: 'right' });
+    });
+
+    // Total box
+    const tx = 10.75, tw = 2.18;
+    rect(tx, cy, tw, ch, { fill: 'EAF0F8', line: '9DB3D3', lineW: 0.75 });
+    text(tx, cy + 0.02, tw, 0.3, `Total ≤${res.cutoff}`, { size: 13, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
+    rect(tx + 0.12, cy + 0.36, tw - 0.24, 0.46, { fill: COL.navy, radius: 0.06 });
+    text(tx + 0.12, cy + 0.36, tw - 0.24, 0.46, fmtRM(T.appr), { size: 20, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
+    text(tx + 0.12, cy + 0.84, tw - 0.24, 0.14, 'APPROVED (excl. cancelled)', { size: 6, color: '595959', align: 'center' });
+    line(tx + 0.12, cy + 1.05, tx + tw - 0.12, cy + 1.05, { color: 'C9D3E0', w: 0.75 });
+    text(tx + 0.12, cy + 1.1, 1.0, 0.22, `${T.count} CAPEX`, { size: 9, bold: true, color: COL.navy, valign: 'middle' });
+    text(tx + 0.9, cy + 1.1, tw - 1.02, 0.22, `WIP ${res.wip.count}`, { size: 8, color: '595959', align: 'right', valign: 'middle' });
+    text(tx + 0.12, cy + 1.36, tw - 0.24, 0.2, [{ text: 'Spent (open): ' }, { text: `${fmtRM(T.openSpent)} · ${pct(T.openPct)}`, bold: true }], { size: 8, color: COL.text, valign: 'middle' });
+    rect(tx + 0.12, cy + 1.6, tw - 0.24, 0.08, { fill: 'D5DCE6', radius: 0.04 });
+    if (T.openPct > 0) rect(tx + 0.12, cy + 1.6, Math.max(0.08, (tw - 0.24) * Math.min(1, T.openPct)), 0.08, { fill: COL.navy, radius: 0.04 });
+
+    text(0.95, 7.0, 8, 0.2, 'Data source: Finance NSCIPS CAPEX Schedule (MASTER 2026) · Spent = spent + commitment (E) ÷ approved (A), WIP & For Closure only', { size: 7, color: COL.grey });
+    text(9.4, 7.0, 3.53, 0.2, meta.updated ? `Data as at: ${meta.updated}` : '', { size: 7, color: COL.grey, align: 'right' });
+    return P;
+  }
+
   // ---------- PPTX ----------
   function toPptx(pptx, prims, meta) {
     pptx.layout = 'LAYOUT_WIDE';
@@ -399,5 +589,5 @@
     return slide;
   }
 
-  return { parseWorkbook, parseControl, parseTracker, analyze, layout, toPptx, fmtRM, STAGES, COL };
+  return { parseWorkbook, parseControl, parseTracker, parseSchedule, analyze, analyzeLegacy, layout, layoutLegacy, toPptx, fmtRM, STAGES, LSTAT, COL };
 });

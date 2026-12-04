@@ -47,6 +47,12 @@
   .filter { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
   .filter button { padding:4px 10px; font-size:12px; background:#fff; color:var(--navy); border:1px solid var(--line); font-weight:600; }
   .filter button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .tabs { display:flex; gap:6px; }
+  .tabs button { padding:8px 14px; font-size:13px; background:#fff; color:var(--navy); border:1px solid var(--line); }
+  .tabs button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .tabs button:disabled { opacity:.45; }
+  .bar { height:6px; background:#E6EAF0; border-radius:3px; min-width:60px; }
+  .bar i { display:block; height:100%; border-radius:3px; background:#6FA8DC; }
 </style>
 </head>
 <body>
@@ -59,22 +65,27 @@
     <section class="card">
       <h2>1. Upload fail</h2>
       <div class="drop" id="drop">
-        <div><b>Tarik &amp; lepas</b> dua fail Excel di sini, atau <b>klik</b> untuk pilih</div>
-        <div class="muted" style="margin-top:6px">Capex Control List (sheet MASTER CAPEX LIST) + Project Tracker (sheet CAPEX PROJECT / SHUTDOWN PROJECT)</div>
+        <div><b>Tarik &amp; lepas</b> fail Excel di sini, atau <b>klik</b> untuk pilih</div>
+        <div class="muted" style="margin-top:6px">Capex Control List + Project Tracker (tab D(i)) · NSCIPS Capex Schedule, sheet MASTER 2026 (tab D(ii)). Fail dikenal pasti secara automatik.</div>
         <input type="file" id="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
       </div>
       <div class="files">
         <div class="file"><span id="stControl" class="no">✗</span> Capex Control List: <span id="nmControl" class="muted">belum dimuat naik</span></div>
         <div class="file"><span id="stTracker" class="no">✗</span> Project Tracker: <span id="nmTracker" class="muted">belum dimuat naik</span></div>
+        <div class="file"><span id="stSchedule" class="no">✗</span> Capex Schedule (≤2025): <span id="nmSchedule" class="muted">belum dimuat naik</span></div>
       </div>
       <div id="err" class="warn" style="display:none;margin-top:10px"></div>
     </section>
     <section class="card">
       <h2>2. Tetapan slaid</h2>
-      <label class="f">Tajuk slaid<input id="optTitle"></label>
+      <label class="f">Prepared for (kedua-dua slaid)<input id="optPrepared"></label>
       <div class="row">
-        <label class="f" style="flex:1">Prepared for<input id="optPrepared"></label>
+        <label class="f" style="flex:1">Tajuk slaid D(i)<input id="optTitle"></label>
         <label class="f" style="width:150px">Last updated<input id="optUpdated"></label>
+      </div>
+      <div class="row">
+        <label class="f" style="flex:1">Tajuk slaid D(ii)<input id="optTitle2"></label>
+        <label class="f" style="width:150px">Data as at<input id="optAsAt"></label>
       </div>
       <div class="row">
         <label class="f" style="width:140px">Entity<input id="optEntity"></label>
@@ -85,12 +96,13 @@
 
   <section class="card">
     <div class="row" style="justify-content:space-between;margin-bottom:12px">
-      <h2 style="margin:0">3. Preview slaid</h2>
+      <div class="row"><h2 style="margin:0">3. Preview</h2>
+        <div class="tabs"><button id="tab1" class="on">D(i) CAPEX 2026</button><button id="tab2">D(ii) CAPEX ≤2025</button></div></div>
       <div class="row">
         <button id="btnPptx" disabled>⬇ Download PowerPoint</button>
       </div>
     </div>
-    <div id="stageWrap"><div class="empty" id="emptyMsg">Upload kedua-dua fail untuk jana slaid.</div><div id="stage"></div></div>
+    <div id="stageWrap"><div class="empty" id="emptyMsg">Upload fail untuk jana slaid.</div><div id="stage"></div></div>
   </section>
 
   <section class="card" id="detail" style="display:none">
@@ -103,6 +115,16 @@
       <tbody id="tbody"></tbody>
     </table></div>
   </section>
+
+  <section class="card" id="detail2" style="display:none">
+    <h2>4. Senarai CAPEX ≤2025</h2>
+    <div id="warnings2"></div>
+    <div class="filter" id="filter2"></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vote</th><th>Tahun</th><th>Tajuk</th><th>Dept</th><th>Status</th><th class="r">Approved</th><th class="r">Spent (E)</th><th>%</th><th>Phase / Details</th><th>Remarks</th></tr></thead>
+      <tbody id="tbody2"></tbody>
+    </table></div>
+  </section>
 </main>
 
 <script>
@@ -113,17 +135,17 @@
   const today = () => { const d = new Date(); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map(n => String(n).padStart(2, '0')).join('/'); };
   const saved = JSON.parse(localStorage.getItem(LS) || '{}');
   const state = {
-    control: null, tracker: null, res: null, filter: 'all',
+    control: null, tracker: null, schedule: null, res: null, res2: null, filter: 'all', filter2: 'all', tab: 1,
     opt: Object.assign({
-      title: 'D(i). CAPEX Progress — BK Plant 2026', prepared: 'Prepared for MORPH', entity: 'NSCI PS',
+      title: 'D(i). CAPEX Progress — BK Plant 2026', title2: 'D(ii). CAPEX 2025 & Before — BK Plant', prepared: 'Prepared for MORPH', entity: 'NSCI PS',
       extra: 'C114', completed: [],
     }, saved),
   };
-  state.opt.updated = today();
-  const save = () => { const o = Object.assign({}, state.opt); delete o.updated; localStorage.setItem(LS, JSON.stringify(o)); };
+  state.opt.updated = today(); state.opt.asAt = '';
+  const save = () => { const o = Object.assign({}, state.opt); delete o.updated; delete o.asAt; localStorage.setItem(LS, JSON.stringify(o)); };
 
   // --- settings inputs
-  [['optTitle', 'title'], ['optPrepared', 'prepared'], ['optUpdated', 'updated'], ['optEntity', 'entity'], ['optExtra', 'extra']].forEach(([id, k]) => {
+  [['optTitle', 'title'], ['optTitle2', 'title2'], ['optPrepared', 'prepared'], ['optUpdated', 'updated'], ['optAsAt', 'asAt'], ['optEntity', 'entity'], ['optExtra', 'extra']].forEach(([id, k]) => {
     const el = $(id); el.value = state.opt[k];
     el.addEventListener('input', () => { state.opt[k] = el.value; save(); run(); });
   });
@@ -142,12 +164,20 @@
     showErr('');
     for (const f of files) {
       try {
-        const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+        showErr(`Memproses ${f.name}…`);
+        await new Promise(r => setTimeout(r, 30));
+        const buf = await f.arrayBuffer();
+        // Only parse the sheet(s) needed: big workbooks load much faster.
+        const names = XLSX.read(buf, { type: 'array', bookSheets: true }).SheetNames;
+        const pick = names.find(n => /^master 20\d\d$/i.test(n.trim())) || names.find(n => /master capex list/i.test(n));
+        const wb = XLSX.read(buf, Object.assign({ type: 'array', cellDates: true }, pick ? { sheets: [pick] } : {}));
         const p = L.parseWorkbook(XLSX, wb);
         state[p.kind] = p.rows;
-        const k = p.kind === 'control' ? 'Control' : 'Tracker';
+        if (p.kind === 'schedule' && p.asAt) { state.opt.asAt = p.asAt; $('optAsAt').value = p.asAt; }
+        const k = { control: 'Control', tracker: 'Tracker', schedule: 'Schedule' }[p.kind];
         $('st' + k).textContent = '✓'; $('st' + k).className = 'ok';
         $('nm' + k).textContent = `${f.name} — ${p.rows.length} baris`;
+        showErr('');
       } catch (err) { showErr(`${f.name}: ${err.message}`); }
     }
     run();
@@ -155,22 +185,33 @@
 
   // --- analysis + render
   function run() {
-    if (!state.control || !state.tracker) return;
-    const res = L.analyze(state.control, state.tracker, {
-      entity: state.opt.entity, extraVotes: state.opt.extra.split(/[,\s]+/).filter(Boolean), completed: state.opt.completed,
-    });
-    state.res = res;
-    if (!res.items.length) { showErr(`Tiada CAPEX dijumpai untuk entity "${state.opt.entity}".`); return; }
-    renderSlide(L.layout(res, meta()));
-    renderTable(res);
-    $('btnPptx').disabled = false;
+    state.res = null; state.res2 = null;
+    if (state.control && state.tracker) {
+      const res = L.analyze(state.control, state.tracker, {
+        entity: state.opt.entity, extraVotes: state.opt.extra.split(/[,\s]+/).filter(Boolean), completed: state.opt.completed,
+      });
+      if (res.items.length) state.res = res; else showErr(`Tiada CAPEX dijumpai untuk entity "${state.opt.entity}".`);
+    }
+    if (state.schedule) state.res2 = L.analyzeLegacy(state.schedule, { cutoff: 2025 });
+    if (state.tab === 1 && !state.res && state.res2) state.tab = 2;
+    if (state.tab === 2 && !state.res2 && state.res) state.tab = 1;
+    $('tab1').className = state.tab === 1 ? 'on' : ''; $('tab2').className = state.tab === 2 ? 'on' : '';
+    $('detail').style.display = 'none'; $('detail2').style.display = 'none';
+    if (state.tab === 1 && state.res) { renderSlide(L.layout(state.res, meta())); renderTable(state.res); }
+    else if (state.tab === 2 && state.res2) { renderSlide(L.layoutLegacy(state.res2, meta2())); renderTable2(state.res2); }
+    else { $('stage').innerHTML = ''; $('emptyMsg').style.display = ''; $('emptyMsg').textContent = state.tab === 1 ? 'Upload Capex Control List + Project Tracker untuk slaid D(i).' : 'Upload NSCIPS Capex Schedule untuk slaid D(ii).'; }
+    $('btnPptx').disabled = !(state.res || state.res2);
+    $('btnPptx').textContent = '⬇ Download PowerPoint' + ((state.res && state.res2) ? ' (2 slaid)' : '');
   }
+  $('tab1').onclick = () => { state.tab = 1; run(); };
+  $('tab2').onclick = () => { state.tab = 2; run(); };
   const meta = () => ({ title: state.opt.title, prepared: state.opt.prepared, updated: state.opt.updated });
+  const meta2 = () => ({ title: state.opt.title2, prepared: state.opt.prepared, updated: state.opt.asAt });
 
   const PX = 100, PT = 100 / 72;
   function renderSlide(prims) {
     $('emptyMsg').style.display = 'none';
-    const st = $('stage'); st.innerHTML = '';
+    const st = $('stage'); st.innerHTML = ''; st.style.display = '';
     const NS = 'http://www.w3.org/2000/svg';
     prims.forEach(p => {
       if (p.t === 'line') {
@@ -246,11 +287,33 @@
     $('detail').style.display = '';
   }
 
-  // --- PPTX export
+  function renderTable2(res) {
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const S = Object.fromEntries(L.LSTAT.map(s => [s.key, s]));
+    const f = state.filter2;
+    const btn = (k, label) => `<button data-f="${k}" class="${f === k ? 'on' : ''}">${label}</button>`;
+    $('filter2').innerHTML = [btn('all', `Semua (${res.total.count})`)]
+      .concat(res.buckets.map(b => btn('y:' + b.name, `${b.name} (${b.count})`)))
+      .concat(res.statuses.map(s => btn('s:' + s.key, `${s.name} (${res.total.counts[s.key]})`))).join('');
+    $('filter2').querySelectorAll('button').forEach(b => b.onclick = () => { state.filter2 = b.dataset.f; renderTable2(res); });
+    const rows = res.items.filter(i => f === 'all' || (f.startsWith('y:') ? i.bucket === f.slice(2) : i.skey === f.slice(2)))
+      .sort((a, b) => a.year - b.year || String(a.vote).localeCompare(String(b.vote)));
+    $('tbody2').innerHTML = rows.map(i => `<tr><td><b>${esc(i.vote)}</b></td><td>${i.year}</td><td>${esc(i.title)}</td><td>${esc(i.dept)}</td>
+      <td><span class="chip" style="background:#${S[i.skey].color}33;color:#${S[i.skey].txt}">${esc(i.status)}</span></td>
+      <td class="r">${L.fmtRM(i.appr)}</td><td class="r">${L.fmtRM(i.est)}</td>
+      <td>${i.skey === 'wip' || i.skey === 'closure' ? `<div class="bar"><i style="width:${Math.min(100, Math.round(i.pct * 100))}%"></i></div><span class="muted">${Math.round(i.pct * 100)}%</span>` : ''}</td>
+      <td class="muted">${esc([i.phase, i.details].filter(Boolean).join(' · '))}</td><td class="muted">${esc(i.remarks)}</td></tr>`).join('');
+    $('warnings2').innerHTML = res.excluded.length ? `<div class="warn" style="margin-bottom:10px"><b>Tidak dikira</b> (Approved = 0): ${res.excluded.map(i => esc(`${i.vote} ${i.title} — ${i.status}, spent ${L.fmtRM(i.est)}`)).join('; ')}</div>` : '';
+    $('detail2').style.display = '';
+  }
+
+  // --- PPTX export (all slides available)
   $('btnPptx').addEventListener('click', async () => {
-    if (!state.res) return;
+    if (!state.res && !state.res2) return;
     const pptx = new PptxGenJS();
-    L.toPptx(pptx, L.layout(state.res, meta()), meta());
+    pptx.layout = 'LAYOUT_WIDE';
+    if (state.res) L.toPptx(pptx, L.layout(state.res, meta()), meta());
+    if (state.res2) L.toPptx(pptx, L.layoutLegacy(state.res2, meta2()), meta2());
     const d = state.opt.updated.replace(/\//g, '-');
     await pptx.writeFile({ fileName: `CAPEX_Progress_BK_${d}.pptx` });
   });

@@ -185,7 +185,7 @@
     const kind = detectKind(wb);
     if (kind === 'control') return { kind, rows: parseControl(XLSX, wb), prior: parseControlPrior(XLSX, wb) };
     if (kind === 'tracker') return { kind, rows: parseTracker(XLSX, wb) };
-    if (kind === 'schedule') { const p = parseSchedule(XLSX, wb); return { kind, rows: p.rows, asAt: p.asAt }; }
+    if (kind === 'schedule') { const p = parseSchedule(XLSX, wb); return { kind, rows: p.rows, asAt: p.asAt, sheet: p.sheet, prev: p.prev }; }
     // Fallback: try both
     try { return { kind: 'tracker', rows: parseTracker(XLSX, wb) }; } catch (e) { /* ignore */ }
     return { kind: 'control', rows: parseControl(XLSX, wb) };
@@ -398,15 +398,24 @@
 
 
   // ---------- Capex Schedule (MASTER 2026): CAPEX 2025 & before ----------
+  // Previous-year schedule sheets, e.g. "A005-14-1 PS 2025".
+  const PREV_SHEET = /\bps (20\d\d)$/;
   function parseSchedule(XLSX, wb) {
     const name = wb.SheetNames.find(n => /^master 20\d\d$/.test(norm(n)));
     if (!name) throw new Error('Sheet "MASTER 2026" tidak dijumpai dalam Capex Schedule.');
-    const ws = wb.Sheets[name];
+    const main = parseScheduleSheet(XLSX, wb.Sheets[name], name);
+    const prev = [];
+    wb.SheetNames.filter(n => PREV_SHEET.test(norm(n)) && wb.Sheets[n]).forEach(n => {
+      try { prev.push({ sheet: n, year: +norm(n).match(PREV_SHEET)[1], rows: parseScheduleSheet(XLSX, wb.Sheets[n], n).rows }); } catch (e) { /* skip unreadable sheet */ }
+    });
+    return { rows: main.rows, asAt: main.asAt, sheet: name, prev };
+  }
+  function parseScheduleSheet(XLSX, ws, name) {
     const ref = XLSX.utils.decode_range(ws['!ref']);
     ref.e.c = Math.min(ref.e.c, 45); // sheet has thousands of empty columns
     const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true, range: ref });
     const hi = findHeader(rows, ['status capex', 'vote no', 'year']);
-    if (hi < 0) throw new Error('Header (STATUS CAPEX / VOTE NO / YEAR) tidak dijumpai dalam MASTER 2026.');
+    if (hi < 0) throw new Error(`Header (STATUS CAPEX / VOTE NO / YEAR) tidak dijumpai dalam ${name}.`);
     const h = rows[hi], h2 = rows[hi + 1] || [], h3 = rows[hi + 2] || [];
     const at = (row, test) => colIndex(row, test);
     const C = {
@@ -434,7 +443,7 @@
         remarks: String(r[C.remarks] || '').trim(),
       });
     }
-    if (!out.length) throw new Error('Tiada baris CAPEX dijumpai dalam MASTER 2026.');
+    if (!out.length) throw new Error(`Tiada baris CAPEX dijumpai dalam ${name}.`);
     return { rows: out, asAt };
   }
 
@@ -591,47 +600,60 @@
   }
   const hasVote = v => { const x = String(v || '').trim(); return !!x && !/^0+$/.test(x); };
 
+  // rows = MASTER sheet (latest status). opt.prev = previous-year schedule sheets [{sheet, rows}] for CAPEX
+  // closed/cancelled before the MASTER sheet started. opt.prior = Control List "AOP 2026 CAPEX" rows.
   function analyzeMovement(rows, opt) {
-    opt = Object.assign({ cutoff: 2025, prior: null, entity: 'NSCI PS' }, opt || {});
-    const cut = opt.cutoff, first = cut - 3;
-    const items = [], excluded = [], cVotes = [], added = [], diffs = [];
+    opt = Object.assign({ to: null, years: 3, prev: [], prior: null, entity: 'NSCI PS' }, opt || {});
+    const to = opt.to || Math.max(...rows.filter(r => hasVote(r.vote)).map(r => r.year));
+    const from = to - opt.years + 1;
+    const inRange = y => y >= from && y <= to;
+    const items = [], excluded = [], added = [], diffs = [], seen = new Set();
+    const push = (r, extra) => {
+      const it = Object.assign({}, r, extra, { bucket: String(r.year) });
+      items.push(it); seen.add(norm(r.vote)); return it;
+    };
     rows.forEach(r => {
-      if (r.year > cut) return;
+      if (!inRange(r.year)) return;
       if (!hasVote(r.vote)) { excluded.push(Object.assign({ why: 'tiada vote no' }, r)); return; }
-      if (/^c/i.test(r.vote)) { cVotes.push(r.vote); return; }
       const k = mKey(r.status);
       if (!k) { excluded.push(Object.assign({ why: `status "${r.status}"` }, r)); return; }
-      items.push(Object.assign({}, r, { mkey: k, value: r.appr, src: 'schedule', bucket: r.year < first ? `≤${first - 1}` : String(r.year) }));
+      push(r, { mkey: k, value: r.appr, src: 'master' });
     });
-    // Control List (AOP sheet): add votes the Schedule does not have; flag value differences.
+    // Previous-year schedules: CAPEX that were closed / cancelled before the MASTER sheet started.
+    (opt.prev || []).slice().sort((a, b) => b.year - a.year).forEach(sh => sh.rows.forEach(r => {
+      if (!inRange(r.year) || !hasVote(r.vote) || seen.has(norm(r.vote))) return;
+      const k = mKey(r.status);
+      if (!k) return;
+      added.push(push(r, { mkey: k, value: r.appr, src: 'prev', srcSheet: sh.sheet }));
+    }));
+    // Control List (AOP sheet): votes not in any schedule sheet; flag value differences.
     if (opt.prior) {
-      const inSched = new Set(rows.map(r => norm(r.vote)).filter(Boolean));
       const byVote = {};
       opt.prior.forEach(p => {
-        if (norm(p.entity) !== norm(opt.entity) || p.year > cut || !hasVote(p.vote) || /^c/i.test(p.vote)) return;
+        if (norm(p.entity) !== norm(opt.entity) || !inRange(p.year) || p.year >= to || !hasVote(p.vote)) return;
         const k = norm(p.vote);
         if (byVote[k]) byVote[k].mp += p.mp; else byVote[k] = Object.assign({}, p);
       });
       Object.values(byVote).forEach(p => {
-        if (inSched.has(norm(p.vote))) {
+        if (seen.has(norm(p.vote))) {
           const it = items.find(i => norm(i.vote) === norm(p.vote));
           if (it && Math.abs(it.value - p.mp) > 1000) diffs.push({ vote: p.vote, title: it.title, sched: it.value, ctrl: p.mp });
           return;
         }
         const defer = /\bkiv\b|defer|differ|postpon|cancel|on hold/i.test(`${p.remarks} ${p.status}`);
-        const it = { vote: p.vote, year: p.year, dept: p.dept, title: p.title, status: `Control List: ${p.status || '-'}`, details: p.remarks,
-          appr: p.mp, value: p.mp, src: 'control', mkey: defer ? 'cancel' : 'wip', bucket: p.year < first ? `≤${first - 1}` : String(p.year) };
-        items.push(it); added.push(it);
+        added.push(push({ vote: p.vote, year: p.year, dept: p.dept, title: p.title, status: `Control List: ${p.status || '-'}`, details: p.remarks, appr: p.mp },
+          { mkey: defer ? 'cancel' : 'wip', value: p.mp, src: 'control', srcSheet: 'Capex Control List' }));
       });
     }
-    const names = [`≤${first - 1}`].concat([0, 1, 2, 3].map(k => String(first + k)));
     const summarize = list => {
       const counts = {}, val = {};
       MSTAT.forEach(s => { const l = list.filter(i => i.mkey === s.key); counts[s.key] = l.length; val[s.key] = l.reduce((a, b) => a + b.value, 0); });
       return { count: list.length, counts, valBy: val, value: list.reduce((a, b) => a + b.value, 0) };
     };
-    const buckets = names.map(b => Object.assign({ name: b, items: items.filter(i => i.bucket === b) }, summarize(items.filter(i => i.bucket === b))));
-    return { items, buckets, total: summarize(items), excluded, cVotes, added, diffs, withControl: !!opt.prior, cutoff: cut, statuses: MSTAT };
+    const buckets = [];
+    for (let y = from; y <= to; y++) { const l = items.filter(i => i.year === y); buckets.push(Object.assign({ name: String(y), items: l }, summarize(l))); }
+    const prevSheets = (opt.prev || []).map(p => p.sheet);
+    return { items, buckets, total: summarize(items), excluded, added, diffs, from, to, prevSheets, withControl: !!opt.prior, statuses: MSTAT };
   }
 
   function layoutMovement(res, meta) {
@@ -646,7 +668,7 @@
 
     text(0.4, 0.22, 12.5, 0.55, meta.title, { size: 26, bold: true, color: COL.navy });
     text(0.4, 0.78, 12.5, 0.3, [
-      { text: `${fmtRM(T.value)} approved`, bold: true }, { text: ` (${T.count} CAPEX with vote no., ${res.cutoff} & before): ` },
+      { text: `${fmtRM(T.value)} approved`, bold: true }, { text: ` (${T.count} CAPEX with vote no., ${res.from}–${res.to}): ` },
       { text: `${fmtRM(V.closed)} capitalised`, bold: true }, { text: ', ' },
       { text: `${fmtRM(V.closure)} waiting to capitalise`, bold: true }, { text: ', ' },
       { text: `${fmtRM(V.wip)} WIP`, bold: true }, { text: ', ' },
@@ -656,7 +678,7 @@
     rect(0.4, 1.2, 12.53, 0.36, { fill: COL.navy });
     rect(0.48, 1.25, 0.26, 0.26, { fill: 'FFFFFF' });
     text(0.48, 1.25, 0.26, 0.26, '3', { size: 10, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
-    text(0.85, 1.2, 8.5, 0.36, `CAPEX WITH VOTE NO. ≤${res.cutoff} — STATUS BY VOTE YEAR (Approved Budget, RM)`, { size: 12, bold: true, color: 'FFFFFF', valign: 'middle' });
+    text(0.85, 1.2, 8.5, 0.36, `CAPEX WITH VOTE NO. ${res.from}–${res.to} — STATUS BY VOTE YEAR (Approved Budget, RM)`, { size: 12, bold: true, color: 'FFFFFF', valign: 'middle' });
     text(9.4, 1.2, 3.45, 0.36, meta.prepared, { size: 9, italic: true, color: 'FFFFFF', align: 'right', valign: 'middle' });
 
     // Legend
@@ -676,7 +698,7 @@
     const unit = (base - top) / maxV;
     line(fx - 0.05, base, fx + fw + 0.05, base, { color: '7F7F7F', w: 1.5 });
     res.buckets.forEach((b, i) => {
-      const bw = cw * 0.55, bx = colX(i) + (cw - bw) / 2;
+      const bw = Math.min(cw * 0.55, 1.25), bx = colX(i) + (cw - bw) / 2;
       let y = base;
       MSTAT.forEach(s => {
         const v = b.valBy[s.key]; if (!v) return;
@@ -704,7 +726,8 @@
       text(labX + (isT ? 0.1 : 0.3), y, labW, rh, isT ? 'Total CAPEX' : r.name, { size: 9, bold: isT, color: isT ? COL.navy : COL.text, valign: 'middle' });
       res.buckets.forEach((b, i) => {
         const v = isT ? b.value : b.valBy[r.key], n2 = isT ? b.count : b.counts[r.key];
-        text(colX(i), y, cw, rh, n2 ? [{ text: fmtRM(v), bold: true }, { text: `  (${n2})`, bold: false }] : '—',
+        const pc = !isT && b.value ? `  · ${pct(v / b.value)}` : '';
+        text(colX(i), y, cw, rh, n2 ? [{ text: fmtRM(v), bold: true }, { text: `  (${n2})${pc}`, bold: false }] : '—',
           { size: isT ? 10 : 9, color: isT ? COL.navy : (n2 ? r.txt : 'A0A0A0'), align: 'center', valign: 'middle' });
       });
     });
@@ -713,7 +736,7 @@
     const px = 10.75, pw = 2.18, py = 1.75, ph = 5.15;
     rect(px, py, pw, ph, { fill: 'FFFFFF', line: 'C9D3E0', lineW: 0.75 });
     rect(px, py, pw, 1.05, { fill: COL.navy });
-    text(px + 0.12, py + 0.06, pw - 0.24, 0.22, `TOTAL ≤${res.cutoff}`, { size: 9, bold: true, color: 'D9E1F2' });
+    text(px + 0.12, py + 0.06, pw - 0.24, 0.22, `TOTAL ${res.from}–${res.to}`, { size: 9, bold: true, color: 'D9E1F2' });
     text(px + 0.12, py + 0.28, pw - 0.24, 0.45, fmtRM(T.value), { size: 24, bold: true, color: 'FFFFFF', valign: 'middle' });
     text(px + 0.12, py + 0.74, pw - 0.24, 0.2, `${T.count} CAPEX · approved budget`, { size: 8.5, color: 'FFFFFF' });
     const ih = (ph - 1.15) / MSTAT.length;
@@ -728,8 +751,8 @@
       if (k < MSTAT.length - 1) line(px + 0.12, iy + ih - 0.03, px + pw - 0.12, iy + ih - 0.03, { color: 'E3E7ED', w: 0.75 });
     });
 
-    const src = res.withControl ? 'Finance CAPEX Schedule (MASTER 2026) + Capex Control List (AOP 2026 CAPEX, votes not in Schedule)' : 'Finance CAPEX Schedule (MASTER 2026)';
-    text(0.4, 6.98, 8.9, 0.36, `Source: ${src} · Value = Approved Budget (A) / MP amount · Vote no. only, excl. C-series\nCapitalised = Closed · Waiting = For Closure · WIP incl. Pending Approval · Cancel/Defer = Cancelled or KIV/Defer · (n) = no. of CAPEX`, { size: 7, color: COL.grey });
+    const src = ['Finance CAPEX Schedule (MASTER ' + res.to].concat(res.prevSheets).join(' + ') + ')' + (res.withControl ? ' + Capex Control List' : '');
+    text(0.4, 6.98, 8.9, 0.36, `Source: ${src} · Value = Approved Budget (A) · CAPEX with vote no. only · % = share of the year's total\nCapitalised = Closed · Waiting = For Closure · WIP incl. Pending Approval · Cancel/Defer = Cancelled or KIV/Defer · (n) = no. of CAPEX`, { size: 7, color: COL.grey });
     text(9.4, 7.0, 3.53, 0.2, meta.updated ? `Data as at: ${meta.updated}` : '', { size: 7, color: COL.grey, align: 'right' });
     return P;
   }

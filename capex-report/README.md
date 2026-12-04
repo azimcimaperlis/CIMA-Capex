@@ -26,12 +26,10 @@ Fail ke-3: **NSCIPS Capex Schedule** — sheet `MASTER 2026` (dibaca sheet ini s
   - *WIP* — belum boleh (projek masih berjalan).
 - **Kumpulan tahun**: ≤2021, 2022, 2023, 2024, 2025. Tinggi bar = RM.
 
-## Tab D(iii) — CAPEX Movement by Vote Year
-Fail sama (NSCIPS Capex Schedule, sheet `MASTER 2026`).
-- **Nilai RM = Approved Budget (A)**.
-- **Skop**: YEAR ≤ 2025 dan ada vote no. Semua status dikira. Diabaikan: vote siri C, vote kosong / `0000` (Capex General).
-- **Gabung Capex Control List** (sheet `AOP 2026 CAPEX`, YEAR ≤ 2025): vote yang tiada dalam Schedule ditambah guna MP Amount; Remarks/Status KIV/defer/cancel → Cancel / Defer, selainnya WIP. Beza nilai dipaparkan sebagai amaran (nilai Schedule digunakan).
+## Tab D(iii) — CAPEX Movement by Vote Year (2024–2026)
+Fail sama (NSCIPS Capex Schedule). Sheet: `MASTER 2026` (status terkini) + `A005-14-1 PS 2025` (CAPEX Closed/Cancelled sepanjang 2025). Capex Control List (`AOP 2026 CAPEX`) jika di-upload: vote yang tiada dalam schedule; KIV/defer → Cancel / Defer.
+- **Skop**: 3 tahun vote terkini (2024, 2025, 2026), hanya CAPEX yang ada vote no. (termasuk siri C). **Nilai RM = Approved Budget (A)**.
 - **Kategori (STATUS CAPEX)**: *Capitalised* = Closed · *Waiting to capitalise* = For Closure · *WIP* = WIP + Pending Approval · *Cancel / Defer* = Cancelled / KIV / Defer.
-- Satu bar setiap tahun (≤2021, 2022–2025); jadual di bawah graf tunjuk RM dan bilangan CAPEX.
+- Jadual slaid: RM (bilangan) · % daripada jumlah tahun. Nota: CAPEX 2024 yang Closed dalam 2024 sendiri perlukan sheet PS 2024.
 
 Download PowerPoint mengandungi semua slaid yang datanya ada (D(i) perlukan fail 1+2; D(ii) & D(iii) perlukan fail 3).

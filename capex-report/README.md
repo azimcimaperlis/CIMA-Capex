@@ -18,11 +18,11 @@ Data diproses dalam browser sahaja — **jangan commit fail Excel ke repo ini (r
 
 ## Tab D(ii) — CAPEX 2025 & ke bawah yang belum tutup
 Fail ke-3: **NSCIPS Capex Schedule** — sheet `MASTER 2026` (dibaca sheet ini sahaja).
-- **Skop**: YEAR ≤ 2025, STATUS = WIP atau For Closure. Diabaikan: vote siri C (vote 2026), Closed, Cancelled, dan baris Approved (A) = 0 (cth. 0000 Capex General).
-- **Pecahan For Closure ikut lajur DETAILS**:
-  - *Capitalization in Progress* → COV sudah diterima, Finance sedang capitalize.
-  - *COV, Pending COV, GRN/Closing, Invoice Finalization, Pending Installation* → Waiting COV (COV belum diterima daripada user).
-  - *Kosong* → No COV: user kata boleh tutup tetapi borang COV belum dihantar ke Finance.
-- **Kumpulan tahun**: ≤2021, 2022, 2023, 2024, 2025.
-- **Approved** = (A). **Spent %** = (E) Estimated Total Spent (spent + commitment) ÷ (A).
+- **Nilai RM = lajur Q** (ESTIMATED TOTAL SPENT TO DATE (E)). Approved Budget tidak digunakan.
+- **Skop**: YEAR ≤ 2025, STATUS = WIP atau For Closure. Diabaikan: vote siri C, Closed, Cancelled, dan nilai Q negatif.
+- **Kategori (STATUS CAPEX + DETAILS)**:
+  - *Capitalizing* — For Closure + DETAILS `Capitalization in Progress` → **boleh capitalize** (COV diterima).
+  - *Waiting COV* — For Closure + DETAILS lain/kosong → belum boleh (COV belum diterima).
+  - *WIP* — belum boleh (projek masih berjalan).
+- **Kumpulan tahun**: ≤2021, 2022, 2023, 2024, 2025. Tinggi bar = RM.
 - Download PowerPoint mengandungi kedua-dua slaid jika ketiga-tiga fail dimuat naik.

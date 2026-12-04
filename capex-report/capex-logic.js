@@ -400,7 +400,7 @@
       if (!year || !status || !budget) continue; // skips subtotal rows (no budget flag)
       out.push({
         status, budget, year, vote: String(r[C.vote] == null ? '' : r[C.vote]).trim(),
-        dept: String(r[C.dept] || '').trim(), title: String(r[C.desc] || '').trim(),
+        dept: String(r[C.dept] || '').trim(), title: String(r[C.desc] || '').trim(), pic: String(r[C.pic] || '').trim(),
         appr: num(r[C.appr]), est: num(r[C.est]),
         phase: String(r[C.phase] || '').replace(/^please select$/i, '').trim(), details: String(r[C.details] || '').replace(/^please select$/i, '').trim(),
         remarks: String(r[C.remarks] || '').trim(),
@@ -412,9 +412,9 @@
 
   // Open CAPEX categories (status WIP / For Closure, split by DETAILS). Value = column Q (E).
   const LSTAT = [
-    { key: 'wip', name: 'WIP', short: 'WIP', color: '6FA8DC', txt: '2F6EB5', desc: 'Project still in execution — cannot capitalize yet', ready: false },
-    { key: 'waitcov', name: 'Waiting COV', short: 'Waiting COV', color: 'F5C26B', txt: 'B7791F', desc: 'For Closure, COV not yet received from user — cannot capitalize yet', ready: false },
-    { key: 'capit', name: 'Capitalizing', short: 'Capitalizing', color: '6CC070', txt: '2E7D32', desc: 'COV received; Finance can capitalize', ready: true },
+    { key: 'capit', name: 'Capitalizing', short: 'Capitalizing', owner: 'FINANCE', action: 'Can capitalize now', color: '6CC070', txt: '2E7D32', light: 'EAF6EA', desc: 'COV received — Finance to capitalize' },
+    { key: 'waitcov', name: 'Waiting COV', short: 'Waiting COV', owner: 'USER', action: 'Submit COV to Finance', color: 'F5C26B', txt: 'B7791F', light: 'FEF5E4', desc: 'For Closure, COV not yet received from user' },
+    { key: 'wip', name: 'WIP', short: 'WIP', owner: 'PROJECT', action: 'Still in execution (WIP)', color: 'E57373', txt: 'C62828', light: 'FDECEC', desc: 'Project not yet completed' },
   ];
   function statKey(r) {
     const st = norm(r.status), d = norm(r.details);
@@ -459,106 +459,88 @@
     const pct = v => Math.round(v * 100) + '%';
     const T = res.total, c = T.counts, V = T.valBy;
     const share = v => (T.value ? v / T.value : 0);
+    const S = Object.fromEntries(LSTAT.map(s => [s.key, s]));
+    const nowY = res.cutoff + 1;
 
     text(0.4, 0.22, 12.5, 0.55, meta.title, { size: 26, bold: true, color: COL.navy });
     text(0.4, 0.78, 12.5, 0.3, [
-      { text: fmtRM(T.value), bold: true }, { text: ` spent on CAPEX from ${res.cutoff} & before not yet closed (${T.count} CAPEX) — ` },
-      { text: `${fmtRM(T.ready)} can be capitalized`, bold: true }, { text: ' (COV received); ' },
-      { text: `${fmtRM(T.notReady)} cannot yet`, bold: true }, { text: ` (Waiting COV ${fmtRM(V.waitcov)}, WIP ${fmtRM(V.wip)}).` },
+      { text: fmtRM(T.value), bold: true }, { text: ` spent on CAPEX from ${res.cutoff} & before is still open (${T.count} CAPEX). ` },
+      { text: `${fmtRM(V.capit)} is ready for Finance to capitalize`, bold: true }, { text: '; ' },
+      { text: `${fmtRM(V.waitcov)} is waiting for users to submit COV`, bold: true }, { text: '.' },
     ], { size: 11, color: COL.text });
 
     rect(0.4, 1.2, 12.53, 0.36, { fill: COL.navy });
     rect(0.48, 1.25, 0.26, 0.26, { fill: 'FFFFFF' });
     text(0.48, 1.25, 0.26, 0.26, '2', { size: 10, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
-    text(0.85, 1.2, 8.5, 0.36, `CAPEX ≤${res.cutoff} NOT YET CLOSED — SPENT TO DATE BY VOTE YEAR (RM)`, { size: 12, bold: true, color: 'FFFFFF', valign: 'middle' });
+    text(0.85, 1.2, 8.5, 0.36, `CAPEX ≤${res.cutoff} NOT YET CLOSED — WHO NEEDS TO ACT (Spent to date, RM)`, { size: 12, bold: true, color: 'FFFFFF', valign: 'middle' });
     text(9.4, 1.2, 3.45, 0.36, meta.prepared, { size: 9, italic: true, color: 'FFFFFF', align: 'right', valign: 'middle' });
 
-    // Legend
-    let lx = 0.95;
-    LSTAT.forEach(s => {
-      rect(lx, 1.74, 0.16, 0.16, { fill: s.color, radius: 0.03 });
-      text(lx + 0.22, 1.7, 2.6, 0.24, [{ text: `${s.name} ` }, { text: fmtRM(V[s.key]), bold: true }, { text: ` (${c[s.key]})` }], { size: 9, color: COL.text, valign: 'middle' });
-      lx += 2.3;
+    // KPI tiles: who needs to act
+    const ky = 1.72, kh = 1.22, kx0 = 0.4, kgap = 0.14, kw = (10.55 - kx0 - kgap * 2) / 3;
+    LSTAT.forEach((s, i) => {
+      const x = kx0 + i * (kw + kgap);
+      rect(x, ky, kw, kh, { fill: s.light, line: s.color, lineW: 1 });
+      rect(x, ky, 0.09, kh, { fill: s.color });
+      text(x + 0.25, ky + 0.08, kw - 0.35, 0.22, [{ text: s.owner, bold: true }, { text: `  ·  ${s.action}`, bold: false }], { size: 10, color: s.txt });
+      text(x + 0.25, ky + 0.32, kw - 0.35, 0.5, fmtRM(V[s.key]), { size: 30, bold: true, color: s.txt, valign: 'middle' });
+      text(x + 0.25, ky + 0.84, kw - 0.35, 0.18, `${c[s.key]} CAPEX · ${pct(share(V[s.key]))} of total`, { size: 9, bold: true, color: COL.navy });
+      text(x + 0.25, ky + 1.01, kw - 0.35, 0.16, s.desc, { size: 7.5, color: '595959' });
     });
-
-    // Stacked bars — height = spent to date (column Q)
-    const fx = 0.95, fw = 9.6, n = res.buckets.length, gap = 0.12, cw = (fw - gap * (n - 1)) / n;
-    const colX = i => fx + i * (cw + gap);
-    const base = 4.95, top = 2.4, maxV = Math.max(1, ...res.buckets.map(b => b.value));
-    const unit = (base - top) / maxV;
-    line(0.95, base, 10.55, base, { color: '7F7F7F', w: 1.5 });
-    res.buckets.forEach((b, i) => {
-      const bw = cw * 0.5, bx = colX(i) + (cw - bw) / 2;
-      let y = base, sideY = Infinity;
-      LSTAT.forEach(s => {
-        const k = b.counts[s.key]; if (!k) return;
-        const v = b.valBy[s.key], h = v * unit; y -= h;
-        rect(bx, y, bw, Math.max(h, 0.015), { fill: s.color, line: 'FFFFFF', lineW: 0.75 });
-        const tc = s.key === 'waitcov' ? '5A3E00' : 'FFFFFF';
-        if (h >= 0.36) {
-          text(bx, y, bw, h, [{ text: fmtRM(v) }, { text: `\n${k} CAPEX`, bold: false }], { size: 10, bold: true, color: tc, align: 'center', valign: 'middle' });
-        } else if (h >= 0.17) {
-          text(bx, y, bw, h, [{ text: fmtRM(v) }, { text: ` (${k})`, bold: false }], { size: 8, bold: true, color: tc, align: 'center', valign: 'middle' });
-        } else {
-          const ly = Math.min(y + h / 2 - 0.08, sideY - 0.17); sideY = ly;
-          text(bx + bw + 0.05, ly, cw * 0.45, 0.16, [{ text: fmtRM(v) }, { text: ` (${k})`, bold: false }], { size: 7, bold: true, color: s.txt, valign: 'middle' });
-        }
-      });
-      text(bx - 0.35, y - 0.32, bw + 0.7, 0.28, fmtRM(b.value), { size: 13, bold: true, color: COL.navy, align: 'center', valign: 'bottom' });
-    });
-
-    // Year cards
-    const cy = 5.12, ch = 1.83;
-    res.buckets.forEach((b, i) => {
-      const x = colX(i);
-      rect(x, cy, cw, ch, { fill: 'FFFFFF', line: 'C5CEDB', lineW: 0.75 });
-      rect(x, cy, cw, 0.32, { fill: 'EEF2F7', line: 'C5CEDB', lineW: 0.75 });
-      text(x, cy, cw, 0.32, `Vote ${b.name}`, { size: 12, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
-      text(x + 0.05, cy + 0.36, cw - 0.1, 0.36, fmtRM(b.value), { size: 20, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
-      text(x + 0.05, cy + 0.72, cw - 0.1, 0.14, `SPENT TO DATE · ${b.count} CAPEX`, { size: 6, color: '595959', align: 'center' });
-      line(x + 0.1, cy + 0.93, x + cw - 0.1, cy + 0.93, { color: 'E3E7ED', w: 0.75 });
-      text(x + 0.1, cy + 0.98, cw - 0.2, 0.2, [{ text: 'Can capitalize ' }, { text: fmtRM(b.ready), bold: true }], { size: 8, color: '2E7D32' });
-      text(x + 0.1, cy + 1.2, cw - 0.2, 0.2, [{ text: 'Cannot yet ' }, { text: fmtRM(b.notReady), bold: true }], { size: 8, color: 'C62828' });
-      const r = b.value ? b.ready / b.value : 0;
-      rect(x + 0.1, cy + 1.46, cw - 0.2, 0.1, { fill: 'F2C4C4', radius: 0.05 });
-      if (r > 0) rect(x + 0.1, cy + 1.46, Math.max(0.1, (cw - 0.2) * r), 0.1, { fill: '6CC070', radius: 0.05 });
-      text(x + 0.1, cy + 1.58, cw - 0.2, 0.16, `${pct(r)} ready to capitalize`, { size: 6.5, color: '595959', align: 'center' });
-    });
-
-    // Capitalization panel
-    const px = 10.75, pw = 2.18, py = 1.75, ph = 3.2;
-    rect(px, py, pw, ph, { fill: 'FFFFFF', line: 'C9D3E0', lineW: 0.75 });
-    rect(px, py, pw, 0.5, { fill: COL.navy });
-    text(px + 0.1, py + 0.04, pw - 0.2, 0.24, 'CAPITALIZATION STATUS', { size: 9.5, bold: true, color: 'FFFFFF' });
-    text(px + 0.1, py + 0.26, pw - 0.2, 0.2, `${fmtRM(T.value)} spent to date · ${T.count} CAPEX`, { size: 7.5, color: 'D9E1F2' });
-    const rows = LSTAT.slice().reverse(); // capit, waitcov, wip
-    const ih = (ph - 0.6) / rows.length;
-    rows.forEach((s, k) => {
-      const iy = py + 0.58 + k * ih;
-      rect(px + 0.08, iy + 0.04, 0.05, ih - 0.16, { fill: s.color });
-      text(px + 0.2, iy + 0.02, 1.1, 0.2, s.short, { size: 9, bold: true, color: s.txt });
-      text(px + 0.9, iy, pw - 0.98, 0.3, fmtRM(V[s.key]), { size: 15, bold: true, color: s.txt, align: 'right', valign: 'middle' });
-      text(px + 0.2, iy + 0.26, 1.7, 0.16, `${c[s.key]} CAPEX · ${pct(share(V[s.key]))} of total`, { size: 7.5, color: COL.navy });
-      text(px + 0.2, iy + 0.44, pw - 0.28, 0.3, s.desc, { size: 7, color: '595959' });
-      if (k < rows.length - 1) line(px + 0.12, iy + ih - 0.04, px + pw - 0.12, iy + ih - 0.04, { color: 'E3E7ED', w: 0.75 });
-    });
-
-    // Total box
+    // Total tile
     const tx = 10.75, tw = 2.18;
-    rect(tx, cy, tw, ch, { fill: 'EAF0F8', line: '9DB3D3', lineW: 0.75 });
-    text(tx, cy + 0.02, tw, 0.3, `Not closed ≤${res.cutoff}`, { size: 13, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
-    rect(tx + 0.12, cy + 0.36, tw - 0.24, 0.46, { fill: COL.navy, radius: 0.06 });
-    text(tx + 0.12, cy + 0.36, tw - 0.24, 0.46, fmtRM(T.value), { size: 20, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
-    text(tx + 0.12, cy + 0.84, tw - 0.24, 0.14, `SPENT TO DATE · ${T.count} CAPEX`, { size: 6, color: '595959', align: 'center' });
-    line(tx + 0.12, cy + 1.03, tx + tw - 0.12, cy + 1.03, { color: 'C9D3E0', w: 0.75 });
-    text(tx + 0.12, cy + 1.07, tw - 0.24, 0.2, [{ text: 'Can capitalize ' }, { text: fmtRM(T.ready), bold: true }], { size: 8, color: '2E7D32', valign: 'middle' });
-    text(tx + 0.12, cy + 1.27, tw - 0.24, 0.2, [{ text: 'Cannot yet ' }, { text: fmtRM(T.notReady), bold: true }], { size: 8, color: 'C62828', valign: 'middle' });
-    const tr = share(T.ready);
-    rect(tx + 0.12, cy + 1.52, tw - 0.24, 0.1, { fill: 'F2C4C4', radius: 0.05 });
-    if (tr > 0) rect(tx + 0.12, cy + 1.52, Math.max(0.1, (tw - 0.24) * tr), 0.1, { fill: '6CC070', radius: 0.05 });
-    text(tx + 0.12, cy + 1.63, tw - 0.24, 0.16, `${pct(tr)} ready to capitalize`, { size: 6.5, color: '595959', align: 'center' });
+    rect(tx, ky, tw, kh, { fill: COL.navy });
+    text(tx + 0.12, ky + 0.08, tw - 0.24, 0.22, `TOTAL NOT CLOSED ≤${res.cutoff}`, { size: 9, bold: true, color: 'D9E1F2' });
+    text(tx + 0.12, ky + 0.32, tw - 0.24, 0.5, fmtRM(T.value), { size: 26, bold: true, color: 'FFFFFF', valign: 'middle' });
+    text(tx + 0.12, ky + 0.84, tw - 0.24, 0.18, `${T.count} CAPEX · spent to date`, { size: 9, bold: true, color: 'FFFFFF' });
 
-    text(0.95, 7.0, 8.4, 0.2, `Data source: Finance NSCIPS CAPEX Schedule (MASTER 2026) · Value = Estimated Total Spent to Date (col. Q) · Excludes C-series votes, ${res.other.closed} Closed & ${res.other.cancelled} Cancelled`, { size: 7, color: COL.grey });
+    // Horizontal stacked bars by vote year
+    const gy = 3.12;
+    text(0.4, gy, 6, 0.26, 'Spent to date by vote year (RM)', { size: 11, bold: true, color: COL.navy, valign: 'middle' });
+    let lx = 3.75;
+    LSTAT.forEach(s => {
+      rect(lx, gy + 0.06, 0.15, 0.15, { fill: s.color, radius: 0.03 });
+      const lab = s.key === 'wip' ? 'WIP (Project)' : s.key === 'waitcov' ? 'Waiting COV (User)' : 'Capitalizing (Finance)';
+      text(lx + 0.2, gy, 1.7, 0.26, lab, { size: 8.5, color: COL.text, valign: 'middle' });
+      lx += s.key === 'capit' ? 1.75 : 1.6;
+    });
+    const labX = 0.4, labW = 1.05, barX = 1.5, barMax = 6.5, rowY0 = 3.5, rowH = 0.64, bh = 0.42;
+    const maxV = Math.max(1, ...res.buckets.map(b => b.value));
+    line(barX, rowY0 - 0.05, barX, rowY0 + rowH * res.buckets.length - 0.12, { color: '7F7F7F', w: 1 });
+    res.buckets.forEach((b, i) => {
+      const y = rowY0 + i * rowH, by = y + (rowH - bh) / 2 - 0.06;
+      const age = b.name.startsWith('≤') ? `${nowY - parseInt(b.name.slice(1), 10)}+ yrs` : `${nowY - parseInt(b.name, 10)} yr${nowY - parseInt(b.name, 10) > 1 ? 's' : ''}`;
+      text(labX, by, labW, bh * 0.6, `Vote ${b.name}`, { size: 11, bold: true, color: COL.navy, align: 'right', valign: 'middle' });
+      text(labX, by + bh * 0.55, labW, bh * 0.45, `${b.count} CAPEX · ${age}`, { size: 7, color: '7F7F7F', align: 'right', valign: 'middle' });
+      let x = barX + 0.02;
+      LSTAT.forEach(s => {
+        const v = b.valBy[s.key]; if (!v) return;
+        const w = (v / maxV) * barMax;
+        rect(x, by, Math.max(w, 0.02), bh, { fill: s.color, line: 'FFFFFF', lineW: 0.75 });
+        if (w >= 0.72) text(x, by, w, bh, fmtRM(v), { size: 9, bold: true, color: s.key === 'waitcov' ? '5A3E00' : 'FFFFFF', align: 'center', valign: 'middle' });
+        x += w;
+      });
+      text(x + 0.08, by, 1.3, bh, fmtRM(b.value), { size: 12, bold: true, color: COL.navy, valign: 'middle' });
+    });
+
+    // Top 5 Waiting COV (user action)
+    const py = 3.12, ph = 3.78, K = 5;
+    const top = res.items.filter(i => i.skey === 'waitcov').sort((a, b) => b.value - a.value).slice(0, K);
+    const topSum = top.reduce((a, b) => a + b.value, 0);
+    rect(tx - 1.5, py, tw + 1.5, ph, { fill: 'FFFFFF', line: 'F3D59A', lineW: 1 });
+    rect(tx - 1.5, py, tw + 1.5, 0.5, { fill: 'F5C26B' });
+    text(tx - 1.38, py + 0.04, tw + 1.26, 0.24, `TOP ${K} WAITING COV — USER TO ACT`, { size: 9.5, bold: true, color: '5A3E00' });
+    text(tx - 1.38, py + 0.26, tw + 1.26, 0.2, `${fmtRM(topSum)} of ${fmtRM(V.waitcov)} (${pct(V.waitcov ? topSum / V.waitcov : 0)}) waiting COV`, { size: 7.5, color: '5A3E00' });
+    const ih = (ph - 0.58) / K;
+    top.forEach((it, k) => {
+      const iy = py + 0.58 + k * ih, px = tx - 1.38, pw = tw + 1.26;
+      text(px, iy, 2.2, 0.2, `${it.vote} · Vote ${it.year}`, { size: 9, bold: true, color: '2F5597' });
+      text(px + 2.2, iy, pw - 2.2, 0.2, fmtRM(it.value), { size: 10, bold: true, color: 'B7791F', align: 'right' });
+      text(px, iy + 0.21, pw, 0.18, it.title.length > 52 ? it.title.slice(0, 50).trim() + '…' : it.title, { size: 7.5, color: COL.text });
+      text(px, iy + 0.39, pw, 0.16, [it.dept, it.pic].filter(Boolean).join(' · ') || '—', { size: 7, color: '7F7F7F' });
+      if (k < top.length - 1) line(px, iy + ih - 0.04, px + pw, iy + ih - 0.04, { color: 'F1E6CC', w: 0.75 });
+    });
+
+    text(0.4, 7.0, 8.9, 0.2, `Data source: Finance NSCIPS CAPEX Schedule (MASTER 2026) · Value = Estimated Total Spent to Date (col. Q) · Excludes C-series votes, ${res.other.closed} Closed & ${res.other.cancelled} Cancelled`, { size: 7, color: COL.grey });
     text(9.4, 7.0, 3.53, 0.2, meta.updated ? `Data as at: ${meta.updated}` : '', { size: 7, color: COL.grey, align: 'right' });
     return P;
   }

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAPEX Progress Dashboard — BK Plant</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script src="capex-logic.js"></script>
+<style>
+  :root { --navy:#1F3864; --bg:#F3F5F9; --line:#D7DEE8; --muted:#6B7787; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif; background:var(--bg); color:#222; }
+  header { background:var(--navy); color:#fff; padding:14px 24px; display:flex; align-items:center; gap:16px; }
+  header h1 { font-size:20px; margin:0; font-weight:700; }
+  header span { opacity:.75; font-size:13px; }
+  main { max-width:1400px; margin:0 auto; padding:20px 24px 40px; display:grid; gap:18px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .card h2 { font-size:15px; margin:0 0 12px; color:var(--navy); }
+  .grid2 { display:grid; grid-template-columns: 1.2fr 1fr; gap:18px; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns:1fr; } }
+  .drop { border:2px dashed #9DB3D3; border-radius:10px; padding:22px; text-align:center; color:var(--muted); cursor:pointer; transition:.15s; }
+  .drop.over { background:#EAF0F8; border-color:var(--navy); }
+  .drop b { color:var(--navy); }
+  .files { margin-top:10px; display:grid; gap:6px; font-size:13px; }
+  .file { display:flex; gap:8px; align-items:center; }
+  .ok { color:#2E7D32; font-weight:700; } .no { color:#B02020; font-weight:700; }
+  label.f { display:grid; gap:4px; font-size:12px; color:var(--muted); margin-bottom:10px; }
+  label.f input { width:100%; font: inherit; font-size:14px; padding:7px 9px; border:1px solid var(--line); border-radius:6px; color:#222; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  button { font:inherit; font-size:14px; padding:10px 18px; border-radius:8px; border:0; background:var(--navy); color:#fff; cursor:pointer; font-weight:700; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.ghost { background:#fff; color:var(--navy); border:1px solid var(--navy); }
+  #stageWrap { width:100%; aspect-ratio: 13.333 / 7.5; position:relative; overflow:hidden; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  #stage { position:absolute; left:0; top:0; width:1333.3px; height:750px; transform-origin: 0 0; }
+  #stage .p { position:absolute; }
+  #stage .t { display:flex; flex-direction:column; line-height:1.12; overflow:hidden; }
+  .empty { display:flex; align-items:center; justify-content:center; height:100%; color:var(--muted); font-size:15px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid #EDF0F4; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; position:sticky; top:0; background:#fff; }
+  td.r { text-align:right; white-space:nowrap; }
+  .chip { display:inline-block; padding:1px 8px; border-radius:10px; font-size:11px; font-weight:700; white-space:nowrap; }
+  .tablewrap { max-height:520px; overflow:auto; }
+  .warn { background:#FFF7E0; border:1px solid #F3D59A; border-radius:8px; padding:10px 12px; font-size:13px; }
+  .muted { color:var(--muted); font-size:12px; }
+  .filter { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .filter button { padding:4px 10px; font-size:12px; background:#fff; color:var(--navy); border:1px solid var(--line); font-weight:600; }
+  .filter button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+</style>
+</head>
+<body>
+<header>
+  <h1>CAPEX Progress Dashboard</h1>
+  <span>Upload → analisa automatik → muat turun PowerPoint. Data diproses dalam browser sahaja (tidak dihantar ke mana-mana).</span>
+</header>
+<main>
+  <div class="grid2">
+    <section class="card">
+      <h2>1. Upload fail</h2>
+      <div class="drop" id="drop">
+        <div><b>Tarik &amp; lepas</b> dua fail Excel di sini, atau <b>klik</b> untuk pilih</div>
+        <div class="muted" style="margin-top:6px">Capex Control List (sheet MASTER CAPEX LIST) + Project Tracker (sheet CAPEX PROJECT / SHUTDOWN PROJECT)</div>
+        <input type="file" id="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
+      </div>
+      <div class="files">
+        <div class="file"><span id="stControl" class="no">✗</span> Capex Control List: <span id="nmControl" class="muted">belum dimuat naik</span></div>
+        <div class="file"><span id="stTracker" class="no">✗</span> Project Tracker: <span id="nmTracker" class="muted">belum dimuat naik</span></div>
+      </div>
+      <div id="err" class="warn" style="display:none;margin-top:10px"></div>
+    </section>
+    <section class="card">
+      <h2>2. Tetapan slaid</h2>
+      <label class="f">Tajuk slaid<input id="optTitle"></label>
+      <div class="row">
+        <label class="f" style="flex:1">Prepared for<input id="optPrepared"></label>
+        <label class="f" style="width:150px">Last updated<input id="optUpdated"></label>
+      </div>
+      <div class="row">
+        <label class="f" style="width:140px">Entity<input id="optEntity"></label>
+        <label class="f" style="flex:1">Vote tambahan dalam skop (selain Budgeted) — pisah dengan koma<input id="optExtra"></label>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">3. Preview slaid</h2>
+      <div class="row">
+        <button id="btnPptx" disabled>⬇ Download PowerPoint</button>
+      </div>
+    </div>
+    <div id="stageWrap"><div class="empty" id="emptyMsg">Upload kedua-dua fail untuk jana slaid.</div><div id="stage"></div></div>
+  </section>
+
+  <section class="card" id="detail" style="display:none">
+    <h2>4. Senarai CAPEX &amp; tanda Completed</h2>
+    <p class="muted" style="margin-top:-6px">Tandakan <b>Completed</b> untuk CAPEX yang sudah siap (COV). Pilihan disimpan dalam browser ini.</p>
+    <div id="warnings"></div>
+    <div class="filter" id="filter"></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Vote</th><th>Tajuk</th><th>Dept</th><th class="r">Nilai (MP)</th><th>Peringkat</th><th>Status tracker</th><th>Completed</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const L = window.CapexLogic;
+  const $ = id => document.getElementById(id);
+  const LS = 'capexDash.v1';
+  const today = () => { const d = new Date(); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map(n => String(n).padStart(2, '0')).join('/'); };
+  const saved = JSON.parse(localStorage.getItem(LS) || '{}');
+  const state = {
+    control: null, tracker: null, res: null, filter: 'all',
+    opt: Object.assign({
+      title: 'D(i). CAPEX Progress — BK Plant 2026', prepared: 'Prepared for MORPH', entity: 'NSCI PS',
+      extra: 'C114', completed: [],
+    }, saved),
+  };
+  state.opt.updated = today();
+  const save = () => { const o = Object.assign({}, state.opt); delete o.updated; localStorage.setItem(LS, JSON.stringify(o)); };
+
+  // --- settings inputs
+  [['optTitle', 'title'], ['optPrepared', 'prepared'], ['optUpdated', 'updated'], ['optEntity', 'entity'], ['optExtra', 'extra']].forEach(([id, k]) => {
+    const el = $(id); el.value = state.opt[k];
+    el.addEventListener('input', () => { state.opt[k] = el.value; save(); run(); });
+  });
+
+  // --- file upload
+  const drop = $('drop'), file = $('file');
+  drop.addEventListener('click', () => file.click());
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); load([...e.dataTransfer.files]); });
+  file.addEventListener('change', () => { const fs = [...file.files]; file.value = ''; load(fs); });
+
+  function showErr(msg) { const e = $('err'); e.style.display = msg ? '' : 'none'; e.textContent = msg || ''; }
+
+  async function load(files) {
+    showErr('');
+    for (const f of files) {
+      try {
+        const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+        const p = L.parseWorkbook(XLSX, wb);
+        state[p.kind] = p.rows;
+        const k = p.kind === 'control' ? 'Control' : 'Tracker';
+        $('st' + k).textContent = '✓'; $('st' + k).className = 'ok';
+        $('nm' + k).textContent = `${f.name} — ${p.rows.length} baris`;
+      } catch (err) { showErr(`${f.name}: ${err.message}`); }
+    }
+    run();
+  }
+
+  // --- analysis + render
+  function run() {
+    if (!state.control || !state.tracker) return;
+    const res = L.analyze(state.control, state.tracker, {
+      entity: state.opt.entity, extraVotes: state.opt.extra.split(/[,\s]+/).filter(Boolean), completed: state.opt.completed,
+    });
+    state.res = res;
+    if (!res.items.length) { showErr(`Tiada CAPEX dijumpai untuk entity "${state.opt.entity}".`); return; }
+    renderSlide(L.layout(res, meta()));
+    renderTable(res);
+    $('btnPptx').disabled = false;
+  }
+  const meta = () => ({ title: state.opt.title, prepared: state.opt.prepared, updated: state.opt.updated });
+
+  const PX = 100, PT = 100 / 72;
+  function renderSlide(prims) {
+    $('emptyMsg').style.display = 'none';
+    const st = $('stage'); st.innerHTML = '';
+    const NS = 'http://www.w3.org/2000/svg';
+    prims.forEach(p => {
+      if (p.t === 'line') {
+        const s = document.createElementNS(NS, 'svg');
+        s.setAttribute('class', 'p'); s.setAttribute('width', 1334); s.setAttribute('height', 750);
+        s.style.left = 0; s.style.top = 0; s.style.pointerEvents = 'none';
+        const l = document.createElementNS(NS, 'line');
+        l.setAttribute('x1', p.x1 * PX); l.setAttribute('y1', p.y1 * PX); l.setAttribute('x2', p.x2 * PX); l.setAttribute('y2', p.y2 * PX);
+        l.setAttribute('stroke', '#' + p.color); l.setAttribute('stroke-width', (p.w || 1) * PT);
+        if (p.dash) l.setAttribute('stroke-dasharray', '5 4');
+        if (p.faint) l.setAttribute('stroke-opacity', '0.7');
+        s.appendChild(l); st.appendChild(s); return;
+      }
+      if (p.t === 'poly') {
+        const s = document.createElementNS(NS, 'svg');
+        s.setAttribute('class', 'p'); s.setAttribute('width', p.w * PX); s.setAttribute('height', p.h * PX);
+        s.style.left = p.x * PX + 'px'; s.style.top = p.y * PX + 'px'; s.style.overflow = 'visible';
+        const g = document.createElementNS(NS, 'polygon');
+        g.setAttribute('points', p.pts.map(q => `${q[0] * PX},${q[1] * PX}`).join(' '));
+        g.setAttribute('fill', '#' + p.fill); g.setAttribute('stroke', '#' + p.line); g.setAttribute('stroke-width', (p.lineW || 0.75) * PT);
+        s.appendChild(g); st.appendChild(s); return;
+      }
+      const d = document.createElement('div');
+      d.className = 'p';
+      Object.assign(d.style, { left: p.x * PX + 'px', top: p.y * PX + 'px', width: p.w * PX + 'px', height: p.h * PX + 'px' });
+      if (p.t === 'rect' || p.t === 'ellipse') {
+        d.style.background = '#' + (p.fill || 'FFFFFF');
+        if (p.line && !p.noLine) d.style.border = `${(p.lineW || 0.75) * PT}px solid #${p.line}`;
+        if (p.t === 'ellipse') d.style.borderRadius = '50%';
+        else if (p.radius) d.style.borderRadius = p.radius * PX + 'px';
+      } else if (p.t === 'text') {
+        d.classList.add('t');
+        Object.assign(d.style, {
+          fontSize: p.size * PT + 'px', color: '#' + p.color, fontWeight: p.bold ? 700 : 400, fontStyle: p.italic ? 'italic' : 'normal',
+          justifyContent: p.valign === 'middle' ? 'center' : p.valign === 'bottom' ? 'flex-end' : 'flex-start',
+          textAlign: p.align || 'left',
+        });
+        const inner = document.createElement('div');
+        p.runs.forEach(r => { const s = document.createElement('span'); s.textContent = r.text; if (r.bold != null) s.style.fontWeight = r.bold ? 700 : 400; inner.appendChild(s); });
+        d.appendChild(inner);
+      }
+      st.appendChild(d);
+    });
+    fit();
+  }
+  function fit() { const w = $('stageWrap').clientWidth; $('stage').style.transform = `scale(${w / 1333.3})`; }
+  window.addEventListener('resize', fit);
+
+  function renderTable(res) {
+    const C = L.COL;
+    const chip = s => `<span class="chip" style="background:#${C[s.key].fill};color:#${C[s.key].txt};border:1px solid #${C[s.key].border}">${s.name}</span>`;
+    const stageOf = k => res.stages.find(s => s.key === k);
+    $('filter').innerHTML = [`<button data-f="all" class="${state.filter === 'all' ? 'on' : ''}">Semua (${res.total.count})</button>`]
+      .concat(res.stages.map(s => `<button data-f="${s.key}" class="${state.filter === s.key ? 'on' : ''}">${s.name} (${s.count})</button>`)).join('');
+    $('filter').querySelectorAll('button').forEach(b => b.onclick = () => { state.filter = b.dataset.f; renderTable(res); });
+    const rows = res.items.filter(i => state.filter === 'all' || i.stage === state.filter);
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    $('tbody').innerHTML = rows.map(i => {
+      const canDone = i.stage === 'exec' || i.stage === 'done';
+      return `<tr><td><b>${esc(i.vote)}</b></td><td>${esc(i.title)}${i.tag ? `<br><span class="muted">${esc(i.tag)}</span>` : ''}</td><td>${esc(i.dept)}</td>
+        <td class="r">${L.fmtRM(i.value)}</td><td>${chip(stageOf(i.stage))}</td><td class="muted">${esc(i.status)}</td>
+        <td>${canDone ? `<input type="checkbox" data-v="${esc(i.vote)}" ${i.stage === 'done' ? 'checked' : ''}>` : ''}</td></tr>`;
+    }).join('');
+    $('tbody').querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = () => {
+      const set = new Set(state.opt.completed);
+      cb.checked ? set.add(cb.dataset.v) : set.delete(cb.dataset.v);
+      state.opt.completed = [...set]; save(); run();
+    });
+    const w = [];
+    const nt = res.notInTracker.filter(i => i.stage === 'tender');
+    if (nt.length) w.push(`<b>Tiada dalam Project Tracker</b> — dikira sebagai Tender: ${nt.map(i => esc(i.vote + ' ' + i.title)).join('; ')}`);
+    $('warnings').innerHTML = w.length ? `<div class="warn" style="margin-bottom:10px">${w.join('<br>')}</div>` : '';
+    $('detail').style.display = '';
+  }
+
+  // --- PPTX export
+  $('btnPptx').addEventListener('click', async () => {
+    if (!state.res) return;
+    const pptx = new PptxGenJS();
+    L.toPptx(pptx, L.layout(state.res, meta()), meta());
+    const d = state.opt.updated.replace(/\//g, '-');
+    await pptx.writeFile({ fileName: `CAPEX_Progress_BK_${d}.pptx` });
+  });
+})();
+</script>
+</body>
+</html>

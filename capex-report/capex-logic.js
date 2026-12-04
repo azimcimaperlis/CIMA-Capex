@@ -464,9 +464,9 @@
 
     text(0.4, 0.22, 12.5, 0.55, meta.title, { size: 26, bold: true, color: COL.navy });
     text(0.4, 0.78, 12.5, 0.3, [
-      { text: fmtRM(T.value), bold: true }, { text: ` spent on CAPEX from ${res.cutoff} & before is still open (${T.count} CAPEX). ` },
-      { text: `${fmtRM(V.capit)} is ready for Finance to capitalize`, bold: true }, { text: '; ' },
-      { text: `${fmtRM(T.notReady)} cannot be capitalized yet`, bold: true }, { text: ` (Waiting COV ${fmtRM(V.waitcov)} + WIP ${fmtRM(V.wip)}).` },
+      { text: `${fmtRM(T.notReady)} not yet closed`, bold: true }, { text: ` (${c.waitcov + c.wip} CAPEX): ` },
+      { text: `${fmtRM(V.waitcov)} waiting COV`, bold: true }, { text: ', ' },
+      { text: `${fmtRM(V.wip)} still WIP`, bold: true }, { text: '.' },
     ], { size: 11, color: COL.text });
 
     rect(0.4, 1.2, 12.53, 0.36, { fill: COL.navy });

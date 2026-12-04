@@ -47,6 +47,13 @@
   .filter { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
   .filter button { padding:4px 10px; font-size:12px; background:#fff; color:var(--navy); border:1px solid var(--line); font-weight:600; }
   .filter button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .rules details { border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin-bottom:10px; background:#FAFBFD; }
+  .rules summary { cursor:pointer; font-weight:700; color:var(--navy); font-size:14px; }
+  .rules h4 { margin:12px 0 4px; font-size:13px; color:var(--navy); }
+  .rules ul { margin:4px 0 8px; padding-left:20px; font-size:13px; line-height:1.5; }
+  .rules code { background:#EEF2F7; padding:1px 5px; border-radius:4px; font-size:12px; }
+  .rules table { font-size:12.5px; margin:4px 0 8px; }
+  .rules td, .rules th { border:1px solid #E3E7ED; padding:4px 8px; }
   .tabs { display:flex; gap:6px; }
   .tabs button { padding:8px 14px; font-size:13px; background:#fff; color:var(--navy); border:1px solid var(--line); }
   .tabs button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
@@ -124,6 +131,61 @@
       <thead><tr><th>Vote</th><th>Tahun</th><th>Tajuk</th><th>Dept</th><th>Status</th><th class="r">Approved</th><th class="r">Spent (E)</th><th>%</th><th>Phase · Details</th><th>Remarks</th></tr></thead>
       <tbody id="tbody2"></tbody>
     </table></div>
+  </section>
+  <section class="card rules">
+    <h2>Peraturan analisa — apa yang dibaca daripada Excel</h2>
+    <p class="muted" style="margin-top:-6px">Slaid dijana hanya berdasarkan sheet dan lajur di bawah. Lajur lain (cth. REMARKS, PHASE) hanya dipaparkan dalam senarai sebagai rujukan, tidak mempengaruhi kiraan.</p>
+
+    <details>
+      <summary>Slaid D(i) — CAPEX 2026 (fail 1: Capex Control List · fail 2: Project Tracker)</summary>
+      <h4>Fail 1: CIMA Group – Capex Control List FY 2026 → sheet <code>MASTER CAPEX LIST</code></h4>
+      <ul>
+        <li>Lajur dibaca: <code>Vote No</code>, <code>MP status</code>, <code>Entity</code>, <code>Budgeted/ Unbudgeted</code>, <code>Total Amount as per AOP 2026</code>, <code>Total Amount as per MP</code>, <code>Special Project</code>, <code>Project Name</code>.</li>
+        <li><b>Skop:</b> Entity = tetapan <i>Entity</i> (default <code>NSCI PS</code>) <b>dan</b> Budgeted/Unbudgeted = <code>Budgeted</code> <b>dan</b> Special Project ≠ <code>Yes</code>; <b>tambah</b> vote dalam tetapan <i>Vote tambahan</i> (default <code>C114</code>).</li>
+        <li><b>Nilai</b> = Total Amount as per MP (jika kosong, guna AOP). <b>AOP</b> = Total Amount as per AOP 2026.</li>
+      </ul>
+      <h4>Fail 2: Perlis CAPEX Project Tracker → semua sheet yang ada header <code>Vote No</code> + <code>Descriptions</code> + <code>PO</code></h4>
+      <ul>
+        <li>Lajur dibaca: <code>Vote No</code>, <code>Descriptions</code>, <code>PO</code> (✓/kosong), <code>Remarks</code> (paparan sahaja).</li>
+        <li>Baris di bawah tajuk seksyen yang mengandungi <code>DIFFER</code> / <code>DEFER</code> / <code>POSTPONE</code> dianggap <b>Deferred</b>.</li>
+        <li>Dipadankan ke Control List ikut <b>Vote No</b>. Jika vote sama tetapi tajuk jelas milik CAPEX lain dalam skop, dipadankan ikut tajuk. Vote yang tiada dalam skop diabaikan.</li>
+      </ul>
+      <h4>Peringkat (diperiksa ikut turutan)</h4>
+      <table>
+        <tr><th>Peringkat</th><th>Syarat</th></tr>
+        <tr><td>Business Case — Deferred</td><td>Baris tracker berada dalam seksyen DIFFER/POSTPONE</td></tr>
+        <tr><td>Business Case — Cancelled</td><td>MP status = <code>Cancelled</code></td></tr>
+        <tr><td>Business Case — Reclassified</td><td>Budgeted/Unbudgeted bermula dengan <code>Unbudgeted</code> (cth. C114)</td></tr>
+        <tr><td>MP</td><td>MP status bukan <code>Approved</code></td></tr>
+        <tr><td>Execution</td><td>Mana-mana baris tracker untuk vote itu ada <code>PO</code> = ✓</td></tr>
+        <tr><td>Completed</td><td>Ditanda manual (checkbox) dalam senarai D(i)</td></tr>
+        <tr><td>Tender</td><td>Selain di atas, termasuk CAPEX yang tiada dalam tracker</td></tr>
+      </table>
+    </details>
+
+    <details>
+      <summary>Slaid D(ii) — CAPEX 2025 &amp; ke bawah belum tutup (fail 3: NSCIPS Capex Schedule)</summary>
+      <h4>Fail 3: NSCIPS Capex Schedule → sheet <code>MASTER 2026</code> sahaja</h4>
+      <ul>
+        <li>Lajur dibaca: <code>STATUS CAPEX</code>, <code>DETAILS</code>, <code>VOTE NO</code>, <code>YEAR</code>, <code>DESCRIPTION</code>, <code>APPROVED BUDGET (A)</code>, <code>ESTIMATED TOTAL SPENT TO DATE (E)</code>, <code>BUDGET/ UNBUDGETED</code>.</li>
+        <li><b>Skop:</b> YEAR ≤ 2025 <b>dan</b> STATUS CAPEX = <code>WIP</code> atau <code>For Closure</code>.</li>
+        <li><b>Diabaikan:</b> Vote No bermula dengan <code>C</code> (vote 2026), STATUS <code>Closed</code> / <code>Cancelled</code>, baris subtotal, dan baris dengan Approved (A) = 0 (cth. 0000 Capex General — disenaraikan sebagai amaran).</li>
+        <li><b>Data as at</b> diambil daripada tarikh di bahagian header sheet (cth. 31.10.2026).</li>
+      </ul>
+      <h4>Kategori (STATUS CAPEX + DETAILS sahaja)</h4>
+      <table>
+        <tr><th>Kategori</th><th>STATUS CAPEX</th><th>DETAILS</th><th>Maksud</th></tr>
+        <tr><td>WIP</td><td>WIP</td><td>apa-apa</td><td>Projek masih dilaksanakan</td></tr>
+        <tr><td>Capitalizing</td><td>For Closure</td><td>Capitalization in Progress</td><td>COV sudah diterima, Finance sedang capitalize</td></tr>
+        <tr><td>Waiting COV</td><td>For Closure</td><td>COV, Pending COV, GRN/Closing, Invoice Finalization, Pending Installation (selain kosong &amp; Capitalization)</td><td>Menunggu COV daripada user</td></tr>
+        <tr><td>No COV</td><td>For Closure</td><td>kosong</td><td>User kata boleh tutup, borang COV belum dihantar ke Finance</td></tr>
+      </table>
+      <h4>Pengiraan</h4>
+      <ul>
+        <li><b>Kumpulan tahun:</b> ≤2021, 2022, 2023, 2024, 2025 (ikut lajur YEAR).</li>
+        <li><b>Approved</b> = jumlah (A). <b>Spent %</b> = jumlah (E) ÷ jumlah (A); (E) = spent + commitment.</li>
+      </ul>
+    </details>
   </section>
 </main>
 

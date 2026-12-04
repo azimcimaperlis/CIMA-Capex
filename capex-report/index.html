@@ -207,6 +207,7 @@
         <li>Lajur dibaca: <code>STATUS CAPEX</code>, <code>VOTE NO</code>, <code>YEAR</code>, <code>DESCRIPTION</code>, <code>APPROVED BUDGET (A)</code>.</li>
         <li><b>Nilai RM = Approved Budget (A)</b> — untuk lihat jumlah CAPEX yang diluluskan setiap tahun.</li>
         <li><b>Skop:</b> YEAR ≤ 2025 dan ada vote no. Semua status dikira (termasuk Closed &amp; Cancelled).</li>
+        <li><b>Gabung dengan Capex Control List</b> (sheet <code>AOP 2026 CAPEX</code>, entity ikut tetapan, YEAR ≤ 2025): vote yang <b>tiada dalam Schedule</b> ditambah guna <code>MP Amount</code>. Jika <code>Remarks</code>/<code>Status Progress</code> sebut KIV / defer / postpone / cancel → <b>Cancel / Defer</b>, selainnya → <b>WIP</b>. Vote yang ada dalam kedua-dua fail guna data Schedule; beza nilai dipaparkan sebagai amaran.</li>
         <li><b>Diabaikan:</b> vote siri <code>C</code> (vote 2026), vote kosong / <code>0000</code> (Capex General), baris subtotal (disenaraikan sebagai amaran).</li>
       </ul>
       <h4>Kategori (STATUS CAPEX sahaja)</h4>
@@ -215,7 +216,7 @@
         <tr><td>Capitalised</td><td>Closed</td></tr>
         <tr><td>Waiting to capitalise</td><td>For Closure</td></tr>
         <tr><td>WIP</td><td>WIP, Pending Approval</td></tr>
-        <tr><td>Cancel / Defer</td><td>Cancelled</td></tr>
+        <tr><td>Cancel / Defer</td><td>Cancelled (Schedule) atau KIV / Defer (Control List)</td></tr>
       </table>
       <h4>Pengiraan</h4>
       <ul>
@@ -234,7 +235,7 @@
   const today = () => { const d = new Date(); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map(n => String(n).padStart(2, '0')).join('/'); };
   const saved = JSON.parse(localStorage.getItem(LS) || '{}');
   const state = {
-    control: null, tracker: null, schedule: null, res: null, res2: null, res3: null, filter: 'all', filter2: 'all', filter3: 'all', tab: 1,
+    control: null, controlPrior: null, tracker: null, schedule: null, res: null, res2: null, res3: null, filter: 'all', filter2: 'all', filter3: 'all', tab: 1,
     opt: Object.assign({
       title: 'D(i). CAPEX Progress — BK Plant 2026', title2: 'D(ii). CAPEX 2025 & Before — BK Plant', title3: 'D(iii). CAPEX Movement by Vote Year — BK Plant', prepared: 'Prepared for MORPH', entity: 'NSCI PS',
       extra: 'C114', completed: [],
@@ -268,10 +269,12 @@
         const buf = await f.arrayBuffer();
         // Only parse the sheet(s) needed: big workbooks load much faster.
         const names = XLSX.read(buf, { type: 'array', bookSheets: true }).SheetNames;
-        const pick = names.find(n => /^master 20\d\d$/i.test(n.trim())) || names.find(n => /master capex list/i.test(n));
-        const wb = XLSX.read(buf, Object.assign({ type: 'array', cellDates: true }, pick ? { sheets: [pick] } : {}));
+        const sched = names.find(n => /^master 20\d\d$/i.test(n.trim()));
+        const pick = sched ? [sched] : names.filter(n => /master capex list|^aop 20\d\d capex$/i.test(n.trim()));
+        const wb = XLSX.read(buf, Object.assign({ type: 'array', cellDates: true }, pick.length ? { sheets: pick } : {}));
         const p = L.parseWorkbook(XLSX, wb);
         state[p.kind] = p.rows;
+        if (p.kind === 'control') state.controlPrior = p.prior || [];
         if (p.kind === 'schedule' && p.asAt) { state.opt.asAt = p.asAt; $('optAsAt').value = p.asAt; }
         const k = { control: 'Control', tracker: 'Tracker', schedule: 'Schedule' }[p.kind];
         $('st' + k).textContent = '✓'; $('st' + k).className = 'ok';
@@ -291,7 +294,7 @@
       });
       if (res.items.length) state.res = res; else showErr(`Tiada CAPEX dijumpai untuk entity "${state.opt.entity}".`);
     }
-    if (state.schedule) { state.res2 = L.analyzeLegacy(state.schedule, { cutoff: 2025 }); state.res3 = L.analyzeMovement(state.schedule, { cutoff: 2025 }); }
+    if (state.schedule) { state.res2 = L.analyzeLegacy(state.schedule, { cutoff: 2025 }); state.res3 = L.analyzeMovement(state.schedule, { cutoff: 2025, prior: state.controlPrior, entity: state.opt.entity }); }
     if (state.tab === 1 && !state.res && state.res2) state.tab = 2;
     if (state.tab !== 1 && !state.res2 && state.res) state.tab = 1;
     [1, 2, 3].forEach(n => { $('tab' + n).className = state.tab === n ? 'on' : ''; });
@@ -420,11 +423,16 @@
     $('filter3').querySelectorAll('button').forEach(b => b.onclick = () => { state.filter3 = b.dataset.f; renderTable3(res); });
     const rows = res.items.filter(i => f === 'all' || (f.startsWith('y:') ? i.bucket === f.slice(2) : i.mkey === f.slice(2)))
       .sort((a, b) => a.year - b.year || String(a.vote).localeCompare(String(b.vote)));
-    $('tbody3').innerHTML = rows.map(i => `<tr><td><b>${esc(i.vote)}</b></td><td>${i.year}</td><td>${esc(i.title)}</td><td>${esc(i.dept)}</td>
+    $('tbody3').innerHTML = rows.map(i => `<tr><td><b>${esc(i.vote)}</b>${i.src === 'control' ? ' <span class="chip" style="background:#1F386433;color:#1F3864">Control List</span>' : ''}</td><td>${i.year}</td><td>${esc(i.title)}</td><td>${esc(i.dept)}</td>
       <td><span class="chip" style="background:#${S[i.mkey].color}33;color:#${S[i.mkey].txt}">${esc(S[i.mkey].name)}</span></td>
       <td class="r"><b>${L.fmtRM(i.value)}</b></td>
       <td class="muted">${esc([i.status, i.details].filter(Boolean).join(' · '))}</td></tr>`).join('');
     const w = [`Semua status dikira (Closed, For Closure, WIP, Pending Approval, Cancelled). Tidak dikira: vote siri C (${res.cVotes.join(', ') || 'tiada'}).`];
+    if (!res.withControl) w.push('<b>Capex Control List belum di-upload</b> — vote ≤2025 yang hanya ada dalam Control List (sheet AOP 2026 CAPEX) belum dimasukkan.');
+    else {
+      w.push(res.added.length ? `<b>Ditambah daripada Control List</b> (tiada dalam Schedule): ${res.added.map(i => esc(`${i.vote} ${i.title} (${i.year}) ${L.fmtRM(i.value)} → ${L.MSTAT.find(s => s.key === i.mkey).name}${i.details ? ' — ' + i.details : ''}`)).join('; ')}` : 'Semua vote ≤2025 dalam Control List ada dalam Schedule.');
+      if (res.diffs.length) w.push(`<b>Beza nilai</b> Schedule vs Control List (nilai Schedule digunakan): ${res.diffs.map(d => esc(`${d.vote} ${L.fmtRM(d.sched)} vs ${L.fmtRM(d.ctrl)}`)).join('; ')}`);
+    }
     if (res.excluded.length) w.push(`<b>Tidak dikira</b>: ${res.excluded.map(i => esc(`${i.vote || '(kosong)'} ${i.title} (${i.year}) — ${i.why}, ${L.fmtRM(i.appr)}`)).join('; ')}`);
     $('warnings3').innerHTML = `<div class="warn" style="margin-bottom:10px">${w.join('<br>')}</div>`;
     $('detail3').style.display = '';

@@ -117,11 +117,11 @@
   </section>
 
   <section class="card" id="detail2" style="display:none">
-    <h2>4. Senarai CAPEX ≤2025</h2>
+    <h2>4. Senarai CAPEX ≤2025 belum tutup</h2>
     <div id="warnings2"></div>
     <div class="filter" id="filter2"></div>
     <div class="tablewrap"><table>
-      <thead><tr><th>Vote</th><th>Tahun</th><th>Tajuk</th><th>Dept</th><th>Status</th><th class="r">Approved</th><th class="r">Spent (E)</th><th>%</th><th>Phase / Details</th><th>Remarks</th></tr></thead>
+      <thead><tr><th>Vote</th><th>Tahun</th><th>Tajuk</th><th>Dept</th><th>Status</th><th class="r">Approved</th><th class="r">Spent (E)</th><th>%</th><th>Phase · Details</th><th>Remarks</th></tr></thead>
       <tbody id="tbody2"></tbody>
     </table></div>
   </section>
@@ -299,11 +299,13 @@
     const rows = res.items.filter(i => f === 'all' || (f.startsWith('y:') ? i.bucket === f.slice(2) : i.skey === f.slice(2)))
       .sort((a, b) => a.year - b.year || String(a.vote).localeCompare(String(b.vote)));
     $('tbody2').innerHTML = rows.map(i => `<tr><td><b>${esc(i.vote)}</b></td><td>${i.year}</td><td>${esc(i.title)}</td><td>${esc(i.dept)}</td>
-      <td><span class="chip" style="background:#${S[i.skey].color}33;color:#${S[i.skey].txt}">${esc(i.status)}</span></td>
+      <td><span class="chip" style="background:#${S[i.skey].color}33;color:#${S[i.skey].txt}">${esc(S[i.skey].short)}</span></td>
       <td class="r">${L.fmtRM(i.appr)}</td><td class="r">${L.fmtRM(i.est)}</td>
-      <td>${i.skey === 'wip' || i.skey === 'closure' ? `<div class="bar"><i style="width:${Math.min(100, Math.round(i.pct * 100))}%"></i></div><span class="muted">${Math.round(i.pct * 100)}%</span>` : ''}</td>
+      <td>${true ? `<div class="bar"><i style="width:${Math.min(100, Math.round(i.pct * 100))}%"></i></div><span class="muted">${Math.round(i.pct * 100)}%</span>` : ''}</td>
       <td class="muted">${esc([i.phase, i.details].filter(Boolean).join(' · '))}</td><td class="muted">${esc(i.remarks)}</td></tr>`).join('');
-    $('warnings2').innerHTML = res.excluded.length ? `<div class="warn" style="margin-bottom:10px"><b>Tidak dikira</b> (Approved = 0): ${res.excluded.map(i => esc(`${i.vote} ${i.title} — ${i.status}, spent ${L.fmtRM(i.est)}`)).join('; ')}</div>` : '';
+    const w = [`Hanya CAPEX belum tutup (WIP + For Closure). Tidak dipaparkan: ${res.other.closed} Closed, ${res.other.cancelled} Cancelled, vote siri C (${res.other.cVotes.join(', ') || 'tiada'}).`];
+    if (res.excluded.length) w.push(`<b>Tidak dikira</b> (Approved = 0): ${res.excluded.map(i => esc(`${i.vote} ${i.title} — ${i.status} ${i.details}, spent ${L.fmtRM(i.est)}`)).join('; ')}`);
+    $('warnings2').innerHTML = `<div class="warn" style="margin-bottom:10px">${w.join('<br>')}</div>`;
     $('detail2').style.display = '';
   }
 

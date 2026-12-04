@@ -34,7 +34,7 @@
   #stageWrap { width:100%; aspect-ratio: 13.333 / 7.5; position:relative; overflow:hidden; border:1px solid var(--line); border-radius:6px; background:#fff; }
   #stage { position:absolute; left:0; top:0; width:1333.3px; height:750px; transform-origin: 0 0; }
   #stage .p { position:absolute; }
-  #stage .t { display:flex; flex-direction:column; line-height:1.12; overflow:hidden; }
+  #stage .t { display:flex; flex-direction:column; line-height:1.12; overflow:hidden; white-space:pre-line; }
   .empty { display:flex; align-items:center; justify-content:center; height:100%; color:var(--muted); font-size:15px; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th, td { text-align:left; padding:6px 8px; border-bottom:1px solid #EDF0F4; vertical-align:top; }
@@ -128,7 +128,7 @@
     <div id="warnings2"></div>
     <div class="filter" id="filter2"></div>
     <div class="tablewrap"><table>
-      <thead><tr><th>Vote</th><th>Tahun</th><th>Tajuk</th><th>Dept</th><th>Status</th><th class="r">Approved</th><th class="r">Spent (E)</th><th>%</th><th>Phase · Details</th><th>Remarks</th></tr></thead>
+      <thead><tr><th>Vote</th><th>Tahun</th><th>Tajuk</th><th>Dept</th><th>Status</th><th class="r">Approved Budget (A)</th><th class="r">Spent + Commit (E)</th><th>% (E÷A)</th><th>Phase · Details</th><th>Remarks</th></tr></thead>
       <tbody id="tbody2"></tbody>
     </table></div>
   </section>

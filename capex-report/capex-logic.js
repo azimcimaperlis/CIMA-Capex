@@ -470,7 +470,7 @@
     text(0.4, 0.22, 12.5, 0.55, meta.title, { size: 26, bold: true, color: COL.navy });
     text(0.4, 0.78, 12.5, 0.3, [
       { text: `${T.count} CAPEX from ${res.cutoff} & before not yet closed (${fmtRM(T.appr)}) — ` },
-      { text: `${c.wip} WIP`, bold: true }, { text: ` (${pct(res.wip.pct)} spent) and ` },
+      { text: `${c.wip} WIP`, bold: true }, { text: ` (${pct(res.wip.pct)} spent incl. commitment) and ` },
       { text: `${res.closure.count} For Closure`, bold: true },
       { text: `: ${c.capit} capitalizing, ${c.waitcov} waiting COV, ` }, { text: `${c.nocov} with no COV submitted`, bold: true }, { text: '.' },
     ], { size: 11, color: COL.text });
@@ -478,7 +478,7 @@
     rect(0.4, 1.2, 12.53, 0.36, { fill: COL.navy });
     rect(0.48, 1.25, 0.26, 0.26, { fill: 'FFFFFF' });
     text(0.48, 1.25, 0.26, 0.26, '2', { size: 10, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
-    text(0.85, 1.2, 8.5, 0.36, `CAPEX ≤${res.cutoff} NOT YET CLOSED — BY VOTE YEAR (No. of CAPEX)`, { size: 12, bold: true, color: 'FFFFFF', valign: 'middle' });
+    text(0.85, 1.2, 8.5, 0.36, `CAPEX ≤${res.cutoff} NOT YET CLOSED — BY VOTE YEAR (No. of CAPEX · Approved Budget)`, { size: 12, bold: true, color: 'FFFFFF', valign: 'middle' });
     text(9.4, 1.2, 3.45, 0.36, meta.prepared, { size: 9, italic: true, color: 'FFFFFF', align: 'right', valign: 'middle' });
 
     // Legend
@@ -497,12 +497,21 @@
     line(0.95, base, 10.55, base, { color: '7F7F7F', w: 1.5 });
     res.buckets.forEach((b, i) => {
       const bw = cw * 0.5, bx = colX(i) + (cw - bw) / 2;
-      let y = base;
+      let y = base, sideY = Infinity;
       LSTAT.forEach(s => {
         const k = b.counts[s.key]; if (!k) return;
         const h = k * unit; y -= h;
         rect(bx, y, bw, h, { fill: s.color, line: 'FFFFFF', lineW: 0.75 });
-        if (h >= 0.17) text(bx, y, bw, h, String(k), { size: h < 0.22 ? 8 : 10, bold: true, color: s.key === 'waitcov' ? '5A3E00' : 'FFFFFF', align: 'center', valign: 'middle' });
+        const v = fmtRM(b.apprBy[s.key]), tc = s.key === 'waitcov' ? '5A3E00' : 'FFFFFF';
+        if (h >= 0.36) {
+          text(bx, y, bw, h, [{ text: String(k) }, { text: '\n' + v, bold: false }], { size: 10, bold: true, color: tc, align: 'center', valign: 'middle' });
+        } else if (h >= 0.17) {
+          text(bx, y, bw, h, [{ text: String(k) }, { text: ' · ' + v, bold: false }], { size: 8, bold: true, color: tc, align: 'center', valign: 'middle' });
+        } else {
+          // too thin: label beside the bar
+          const ly = Math.min(y + h / 2 - 0.08, sideY - 0.17); sideY = ly;
+          text(bx + bw + 0.05, ly, cw * 0.45, 0.16, `${k} · ${v}`, { size: 7, bold: true, color: s.txt, valign: 'middle' });
+        }
       });
       text(bx - 0.3, y - 0.3, bw + 0.6, 0.26, String(b.count), { size: 13, bold: true, color: COL.navy, align: 'center', valign: 'bottom' });
     });
@@ -519,8 +528,8 @@
       text(x + 0.05, cy + 0.73, mid - x - 0.05, 0.12, 'CAPEX', { size: 5.5, color: '595959', align: 'center' });
       line(mid, cy + 0.42, mid, cy + 0.84, { color: 'D5DCE6', w: 0.75 });
       text(mid + 0.02, cy + 0.4, x + cw - mid - 0.06, 0.32, fmtRM(b.appr), { size: 13, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
-      text(mid + 0.02, cy + 0.73, x + cw - mid - 0.06, 0.12, 'APPROVED', { size: 5.5, color: '595959', align: 'center' });
-      text(x + 0.1, cy + 0.93, cw - 0.2, 0.18, [{ text: 'Spent: ' }, { text: b.count ? `${fmtRM(b.spent)} · ${pct(b.pct)}` : '—', bold: true }], { size: 7.5, color: COL.text });
+      text(mid + 0.02, cy + 0.73, x + cw - mid - 0.06, 0.12, 'APPROVED BUDGET', { size: 5.5, color: '595959', align: 'center' });
+      text(x + 0.1, cy + 0.93, cw - 0.2, 0.18, [{ text: 'Spent + commit: ' }, { text: b.count ? `${fmtRM(b.spent)} (${pct(b.pct)})` : '—', bold: true }], { size: 7.5, color: COL.text });
       rect(x + 0.1, cy + 1.14, cw - 0.2, 0.09, { fill: 'E6EAF0', radius: 0.045 });
       if (b.pct > 0) rect(x + 0.1, cy + 1.14, Math.max(0.09, (cw - 0.2) * Math.min(1, b.pct)), 0.09, { fill: b.pct >= 0.8 ? '6CC070' : b.pct >= 0.4 ? 'F5C26B' : 'E57373', radius: 0.045 });
       const parts = LSTAT.filter(s => b.counts[s.key]).map(s => `${s.short} ${b.counts[s.key]}`);
@@ -551,15 +560,15 @@
     text(tx, cy + 0.02, tw, 0.3, `Not closed ≤${res.cutoff}`, { size: 13, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
     rect(tx + 0.12, cy + 0.36, tw - 0.24, 0.46, { fill: COL.navy, radius: 0.06 });
     text(tx + 0.12, cy + 0.36, tw - 0.24, 0.46, fmtRM(T.appr), { size: 20, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
-    text(tx + 0.12, cy + 0.84, tw - 0.24, 0.14, 'APPROVED', { size: 6, color: '595959', align: 'center' });
+    text(tx + 0.12, cy + 0.84, tw - 0.24, 0.14, 'APPROVED BUDGET', { size: 6, color: '595959', align: 'center' });
     line(tx + 0.12, cy + 1.05, tx + tw - 0.12, cy + 1.05, { color: 'C9D3E0', w: 0.75 });
     text(tx + 0.12, cy + 1.1, 1.0, 0.22, `${T.count} CAPEX`, { size: 9, bold: true, color: COL.navy, valign: 'middle' });
     text(tx + 0.9, cy + 1.1, tw - 1.02, 0.22, `WIP ${c.wip} · Closure ${res.closure.count}`, { size: 7.5, color: '595959', align: 'right', valign: 'middle' });
-    text(tx + 0.12, cy + 1.36, tw - 0.24, 0.2, [{ text: 'Spent: ' }, { text: `${fmtRM(T.spent)} · ${pct(T.pct)}`, bold: true }], { size: 8, color: COL.text, valign: 'middle' });
+    text(tx + 0.12, cy + 1.36, tw - 0.24, 0.2, [{ text: 'Spent + commit: ' }, { text: `${fmtRM(T.spent)} (${pct(T.pct)})`, bold: true }], { size: 8, color: COL.text, valign: 'middle' });
     rect(tx + 0.12, cy + 1.6, tw - 0.24, 0.08, { fill: 'D5DCE6', radius: 0.04 });
     if (T.pct > 0) rect(tx + 0.12, cy + 1.6, Math.max(0.08, (tw - 0.24) * Math.min(1, T.pct)), 0.08, { fill: COL.navy, radius: 0.04 });
 
-    text(0.95, 7.0, 8.4, 0.2, `Data source: Finance NSCIPS CAPEX Schedule (MASTER 2026) · Excludes C-series votes, ${res.other.closed} Closed & ${res.other.cancelled} Cancelled · Spent = spent + commitment (E) ÷ approved (A)`, { size: 7, color: COL.grey });
+    text(0.95, 7.0, 8.4, 0.2, `Data source: Finance NSCIPS CAPEX Schedule (MASTER 2026) · Excludes C-series votes, ${res.other.closed} Closed & ${res.other.cancelled} Cancelled · Approved = approved budget (A) · Spent + commit = GRN/invoice + PO not yet received (E), % of (A)`, { size: 7, color: COL.grey });
     text(9.4, 7.0, 3.53, 0.2, meta.updated ? `Data as at: ${meta.updated}` : '', { size: 7, color: COL.grey, align: 'right' });
     return P;
   }

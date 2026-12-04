@@ -212,7 +212,8 @@
       <h4>Skop &amp; nilai</h4>
       <ul>
         <li><b>Tahun vote:</b> 3 tahun terkini (2024, 2025, 2026) ikut lajur YEAR. Satu bar setiap tahun.</li>
-        <li><b>Hanya CAPEX yang ada vote no.</b> (termasuk vote siri C). Baris tanpa vote (cth. Unutilised Capex) tidak dikira.</li>
+        <li><b>Hanya CAPEX yang ada vote no.</b> (termasuk vote siri C), Budgeted + Unbudgeted. Baris tanpa vote (cth. Unutilised Capex) tidak dikira.</li>
+        <li><b>Special Project dibuang</b> — vote yang bertanda <code>Special Project? = Yes</code> dalam Capex Control List (MASTER CAPEX LIST). Perlu upload Control List.</li>
         <li><b>Nilai RM = Approved Budget (A).</b> Vote yang ada dalam beberapa sheet: guna status &amp; nilai daripada MASTER (terkini).</li>
         <li>Nota: CAPEX 2024 yang Closed dalam tahun 2024 sendiri hanya dikira jika sheet PS 2024 ada.</li>
       </ul>
@@ -297,7 +298,8 @@
       });
       if (res.items.length) state.res = res; else showErr(`Tiada CAPEX dijumpai untuk entity "${state.opt.entity}".`);
     }
-    if (state.schedule) { state.res2 = L.analyzeLegacy(state.schedule, { cutoff: 2025 }); state.res3 = L.analyzeMovement(state.schedule, { years: 3, prev: state.schedulePrev, prior: state.controlPrior, entity: state.opt.entity }); }
+    if (state.schedule) { state.res2 = L.analyzeLegacy(state.schedule, { cutoff: 2025 }); state.res3 = L.analyzeMovement(state.schedule, { years: 3, prev: state.schedulePrev, prior: state.controlPrior, entity: state.opt.entity,
+      special: state.control ? state.control.filter(r => r.special && String(r.entity).trim().toLowerCase() === state.opt.entity.trim().toLowerCase()).map(r => r.vote).filter(Boolean) : null }); }
     if (state.tab === 1 && !state.res && state.res2) state.tab = 2;
     if (state.tab !== 1 && !state.res2 && state.res) state.tab = 1;
     [1, 2, 3].forEach(n => { $('tab' + n).className = state.tab === n ? 'on' : ''; });
@@ -430,7 +432,9 @@
       <td><span class="chip" style="background:#${S[i.mkey].color}33;color:#${S[i.mkey].txt}">${esc(S[i.mkey].name)}</span></td>
       <td class="r"><b>${L.fmtRM(i.value)}</b></td>
       <td class="muted">${esc([i.status, i.details].filter(Boolean).join(' · '))}</td><td class="muted">${esc(i.srcSheet || 'MASTER')}</td></tr>`).join('');
-    const w = [`Tahun vote ${res.from}–${res.to}. Semua status dikira (Closed, For Closure, WIP, Pending Approval, Cancelled), termasuk vote siri C.`];
+    const w = [`Tahun vote ${res.from}–${res.to}. Budgeted + Unbudgeted, semua status (Closed, For Closure, WIP, Pending Approval, Cancelled), termasuk vote siri C.`];
+    if (!res.specialKnown) w.push('<b>Capex Control List belum di-upload</b> — Special Project belum dibuang.');
+    else if (res.special.length) w.push(`<b>Special Project dibuang</b> (Control List: Special Project = Yes): ${res.special.map(i => esc(`${i.vote} ${i.title} ${L.fmtRM(i.value)}`)).join('; ')}`);
     if (!res.prevSheets.length) w.push('<b>Sheet schedule tahun lepas (cth. A005-14-1 PS 2025) tidak dijumpai</b> — CAPEX yang Closed sebelum MASTER bermula tidak dikira.');
     else w.push(`Ditambah daripada ${esc(res.prevSheets.join(', '))} (Closed/Cancelled sebelum MASTER ${res.to}): ${res.added.filter(i => i.src === 'prev').length} CAPEX, ${L.fmtRM(res.added.filter(i => i.src === 'prev').reduce((a, b) => a + b.value, 0))}.`);
     const ctl = res.added.filter(i => i.src === 'control');

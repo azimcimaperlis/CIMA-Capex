@@ -28,7 +28,7 @@ Fail ke-3: **NSCIPS Capex Schedule** — sheet `MASTER 2026` (dibaca sheet ini s
 
 ## Tab D(iii) — CAPEX Movement by Vote Year (2024–2026)
 Fail sama (NSCIPS Capex Schedule). Sheet: `MASTER 2026` (status terkini) + `A005-14-1 PS 2025` (CAPEX Closed/Cancelled sepanjang 2025). Capex Control List (`AOP 2026 CAPEX`) jika di-upload: vote yang tiada dalam schedule; KIV/defer → Cancel / Defer.
-- **Skop**: 3 tahun vote terkini (2024, 2025, 2026), hanya CAPEX yang ada vote no. (termasuk siri C). **Nilai RM = Approved Budget (A)**.
+- **Skop**: 3 tahun vote terkini (2024, 2025, 2026), hanya CAPEX yang ada vote no. (termasuk siri C), Budgeted + Unbudgeted. **Special Project dibuang** (Control List: Special Project? = Yes). **Nilai RM = Approved Budget (A)**.
 - **Kategori (STATUS CAPEX)**: *Capitalised* = Closed · *Waiting to capitalise* = For Closure · *WIP* = WIP + Pending Approval · *Cancel / Defer* = Cancelled / KIV / Defer.
 - Jadual slaid: RM (bilangan) · % daripada jumlah tahun. Nota: CAPEX 2024 yang Closed dalam 2024 sendiri perlukan sheet PS 2024.
 

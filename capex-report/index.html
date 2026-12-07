@@ -73,13 +73,13 @@
       <h2>1. Upload fail</h2>
       <div class="drop" id="drop">
         <div><b>Tarik &amp; lepas</b> fail Excel di sini, atau <b>klik</b> untuk pilih</div>
-        <div class="muted" style="margin-top:6px">Capex Control List + Project Tracker (tab D(i)) · NSCIPS Capex Schedule, sheet MASTER 2026 (tab D(ii) &amp; D(iii)). Fail dikenal pasti secara automatik.</div>
+        <div class="muted" style="margin-top:6px">Capex Control List FY2026 + Project Tracker (D(i)) · NSCIPS Capex Schedule (D(ii)) · D(iii): Control List FY2024, FY2025, FY2026 + Schedule + Tracker. Fail dikenal pasti secara automatik.</div>
         <input type="file" id="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
       </div>
       <div class="files">
-        <div class="file"><span id="stControl" class="no">✗</span> Capex Control List: <span id="nmControl" class="muted">belum dimuat naik</span></div>
+        <div class="file"><span id="stControl" class="no">✗</span> Capex Control List (FY): <span id="nmControl" class="muted">belum dimuat naik</span></div>
         <div class="file"><span id="stTracker" class="no">✗</span> Project Tracker: <span id="nmTracker" class="muted">belum dimuat naik</span></div>
-        <div class="file"><span id="stSchedule" class="no">✗</span> Capex Schedule (≤2025): <span id="nmSchedule" class="muted">belum dimuat naik</span></div>
+        <div class="file"><span id="stSchedule" class="no">✗</span> Capex Schedule: <span id="nmSchedule" class="muted">belum dimuat naik</span></div>
       </div>
       <div id="err" class="warn" style="display:none;margin-top:10px"></div>
     </section>
@@ -140,7 +140,7 @@
     <div id="warnings3"></div>
     <div class="filter" id="filter3"></div>
     <div class="tablewrap"><table>
-      <thead><tr><th>Vote</th><th>Tahun</th><th>Tajuk</th><th>Dept</th><th>Kategori</th><th class="r">Approved Budget (A)</th><th>Status · Details</th><th>Sumber</th></tr></thead>
+      <thead><tr><th>Vote</th><th>Tahun</th><th>Tajuk</th><th>Dept</th><th>Kategori</th><th class="r" id="th3val">Nilai (RM)</th><th>Status · Details</th><th>Sumber status</th></tr></thead>
       <tbody id="tbody3"></tbody>
     </table></div>
   </section>
@@ -201,31 +201,28 @@
     </details>
 
     <details>
-      <summary>Slaid D(iii) — CAPEX Movement by Vote Year 2024–2026 (fail 3: NSCIPS Capex Schedule)</summary>
-      <h4>Sheet yang dibaca (fail Capex Schedule)</h4>
+      <summary>Slaid D(iii) — CAPEX Movement by Year 2024–2026 (soalan COO)</summary>
+      <h4>Fail &amp; sheet yang dibaca</h4>
       <ul>
-        <li><code>MASTER 2026</code> — status terkini semua CAPEX (WIP, For Closure, Closed, Cancelled, Pending Approval).</li>
-        <li><code>A005-14-1 PS 2025</code> (sheet nama "… PS 20xx") — CAPEX yang <b>Closed / Cancelled sepanjang 2025</b> dan tiada lagi dalam MASTER 2026.</li>
-        <li>Capex Control List sheet <code>AOP 2026 CAPEX</code> (jika di-upload) — vote yang tiada dalam mana-mana sheet schedule; KIV / defer → Cancel / Defer.</li>
-        <li>Lajur: <code>STATUS CAPEX</code>, <code>VOTE NO</code>, <code>YEAR</code>, <code>DESCRIPTION</code>, <code>APPROVED BUDGET (A)</code>.</li>
+        <li><b>Senarai CAPEX setiap tahun</b> — Capex Control List FY2024, FY2025, FY2026, sheet entity: <code>NSCI PS- CAPEX LIST</code> (FY2024), <code>NSCI PS - CAPEX LIST</code> (FY2025), <code>NSCI PS</code> (FY2026). Tahun FY dikenal pasti daripada sheet <code>AOP 20xx CAPEX…</code>.</li>
+        <li><b>Vote no.</b> — lajur Vote No (FY2024), lajur kod vote tanpa tajuk (FY2025), atau dipadankan dengan <code>MASTER CAPEX LIST</code> ikut tajuk &amp; nilai (FY2026). Approved tanpa vote → dipadankan dengan vote dalam Schedule tahun sama ikut tajuk/nilai.</li>
+        <li><b>Status</b> — Capex Schedule: <code>MASTER 2026</code> (terkini), jika tiada → <code>A005-14-1 PS 2025</code>.</li>
+        <li><b>Defer</b> — Project Tracker: baris di bawah seksyen <i>POSTPONE PROJECT</i> / <i>PROJECT DIFFER TO 2027</i>.</li>
       </ul>
       <h4>Skop &amp; nilai</h4>
       <ul>
-        <li><b>Tahun vote:</b> 3 tahun terkini (2024, 2025, 2026) ikut lajur YEAR. Satu bar setiap tahun.</li>
-        <li><b>Hanya CAPEX yang ada vote no.</b> (termasuk vote siri C), Budgeted + Unbudgeted. Baris tanpa vote (cth. Unutilised Capex) tidak dikira.</li>
-        <li><b>Special Project dibuang</b> — vote yang bertanda <code>Special Project? = Yes</code> dalam Capex Control List (MASTER CAPEX LIST). Perlu upload Control List.</li>
-        <li><b>Nilai RM = Approved Budget (A).</b> Vote yang ada dalam beberapa sheet: guna status &amp; nilai daripada MASTER (terkini).</li>
-        <li>Nota: CAPEX 2024 yang Closed dalam tahun 2024 sendiri hanya dikira jika sheet PS 2024 ada.</li>
+        <li>Hanya CAPEX yang <b>ada vote no.</b>, Budgeted + Unbudgeted. <b>Tidak dikira:</b> MP <code>Rejected</code>, <b>Special Project</b> (<code>Special Project? = Yes</code>), MP belum approved yang tiada dalam Schedule, baris tanpa vote.</li>
+        <li><b>Nilai RM = MP amount</b> (<code>Total Amount as per MP</code>, Control List). Vote yang dipecah beberapa baris dijumlahkan.</li>
       </ul>
-      <h4>Kategori (STATUS CAPEX)</h4>
+      <h4>Kategori</h4>
       <table>
-        <tr><th>Kategori</th><th>STATUS CAPEX</th></tr>
-        <tr><td>Capitalised</td><td>Closed</td></tr>
-        <tr><td>Waiting to capitalise</td><td>For Closure</td></tr>
-        <tr><td>WIP</td><td>WIP, Pending Approval</td></tr>
-        <tr><td>Cancel / Defer</td><td>Cancelled (atau KIV / Defer dalam Control List)</td></tr>
+        <tr><th>Kategori</th><th>Peraturan (ikut turutan)</th></tr>
+        <tr><td>Cancel / Defer</td><td>Project Tracker: Postpone / Differ · atau Schedule: Cancelled · atau Control List: Cancelled (tiada dalam Schedule)</td></tr>
+        <tr><td>Capitalised</td><td>Schedule: Closed · atau Approved tetapi tiada dalam Schedule 2025/2026 (dianggap Closed dalam tahun itu — disenaraikan sebagai andaian)</td></tr>
+        <tr><td>Waiting to capitalise</td><td>Schedule: For Closure</td></tr>
+        <tr><td>WIP</td><td>Schedule: WIP, Pending Approval</td></tr>
       </table>
-      <p class="muted">Jadual slaid: RM (bilangan CAPEX) · % daripada jumlah tahun itu — untuk nampak movement setiap tahun.</p>
+      <p class="muted">Tanpa Control List tahun lepas, D(iii) guna Capex Schedule sahaja (Approved Budget, ikut tahun vote).</p>
     </details>
   </section>
 </main>
@@ -238,12 +235,13 @@
   const today = () => { const d = new Date(); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map(n => String(n).padStart(2, '0')).join('/'); };
   const saved = JSON.parse(localStorage.getItem(LS) || '{}');
   const state = {
-    control: null, controlPrior: null, tracker: null, schedule: null, schedulePrev: [], res: null, res2: null, res3: null, filter: 'all', filter2: 'all', filter3: 'all', tab: 1,
+    control: null, controlPrior: null, controls: {}, tracker: null, schedule: null, schedulePrev: [], res: null, res2: null, res3: null, filter: 'all', filter2: 'all', filter3: 'all', tab: 1,
     opt: Object.assign({
-      title: 'D(i). CAPEX Progress — BK Plant 2026', title2: 'D(ii). CAPEX 2025 & Before — BK Plant', title3: 'D(iii). CAPEX Movement by Vote Year — BK Plant', prepared: 'Prepared for MORPH', entity: 'NSCI PS',
+      title: 'D(i). CAPEX Progress — BK Plant 2026', title2: 'D(ii). CAPEX 2025 & Before — BK Plant', title3: 'D(iii). CAPEX Movement by Year — BK Plant', prepared: 'Prepared for MORPH', entity: 'NSCI PS',
       extra: 'C114', completed: [],
     }, saved),
   };
+  if (state.opt.title3 === 'D(iii). CAPEX Movement by Vote Year — BK Plant') state.opt.title3 = 'D(iii). CAPEX Movement by Year — BK Plant';
   state.opt.updated = today(); state.opt.asAt = '';
   const save = () => { const o = Object.assign({}, state.opt); delete o.updated; delete o.asAt; localStorage.setItem(LS, JSON.stringify(o)); };
 
@@ -273,11 +271,19 @@
         // Only parse the sheet(s) needed: big workbooks load much faster.
         const names = XLSX.read(buf, { type: 'array', bookSheets: true }).SheetNames;
         const sched = names.find(n => /^master 20\d\d$/i.test(n.trim()));
-        const pick = sched ? [sched].concat(names.filter(n => /\bps 20\d\d$/i.test(n.trim()))) : names.filter(n => /master capex list|^aop 20\d\d capex$/i.test(n.trim()));
+        const pick = sched ? [sched].concat(names.filter(n => /\bps 20\d\d$/i.test(n.trim())))
+          : names.filter(n => /master capex list|^aop 20\d\d capex$/i.test(n.trim()) || L.isEntitySheet(n, state.opt.entity));
         const wb = XLSX.read(buf, Object.assign({ type: 'array', cellDates: true }, pick.length ? { sheets: pick } : {}));
-        const p = L.parseWorkbook(XLSX, wb);
+        const p = L.parseWorkbook(XLSX, wb, { entity: state.opt.entity, fy: L.fyOf(names, f.name), fileName: f.name });
+        if (p.kind === 'control') {
+          state.controls[p.fy || 0] = { rows: p.rows, prior: p.prior || [], list: p.list || [], name: f.name };
+          const fys = Object.keys(state.controls).map(Number).sort((a, b) => b - a), last = state.controls[fys[0]];
+          state.control = last.rows; state.controlPrior = last.prior; // D(i) uses the latest FY
+          $('stControl').textContent = '✓'; $('stControl').className = 'ok';
+          $('nmControl').textContent = fys.map(y => `FY${y || '?'}${y === fys[0] ? ' (D(i))' : ''} — ${state.controls[y].list.length} CAPEX ${state.opt.entity}`).join(' · ');
+          showErr(''); continue;
+        }
         state[p.kind] = p.rows;
-        if (p.kind === 'control') state.controlPrior = p.prior || [];
         if (p.kind === 'schedule') state.schedulePrev = p.prev || [];
         if (p.kind === 'schedule' && p.asAt) { state.opt.asAt = p.asAt; $('optAsAt').value = p.asAt; }
         const k = { control: 'Control', tracker: 'Tracker', schedule: 'Schedule' }[p.kind];
@@ -299,7 +305,9 @@
       if (res.items.length) state.res = res; else showErr(`Tiada CAPEX dijumpai untuk entity "${state.opt.entity}".`);
     }
     if (state.schedule) { state.res2 = L.analyzeLegacy(state.schedule, { cutoff: 2025 }); state.res3 = L.analyzeMovement(state.schedule, { years: 3, prev: state.schedulePrev, prior: state.controlPrior, entity: state.opt.entity,
-      special: state.control ? state.control.filter(r => r.special && String(r.entity).trim().toLowerCase() === state.opt.entity.trim().toLowerCase()).map(r => r.vote).filter(Boolean) : null }); }
+      special: state.control ? state.control.filter(r => r.special && String(r.entity).trim().toLowerCase() === state.opt.entity.trim().toLowerCase()).map(r => r.vote).filter(Boolean) : null,
+      lists: Object.fromEntries(Object.entries(state.controls).filter(([fy, c]) => +fy && c.list.length).map(([fy, c]) => [fy, c.list])),
+      tracker: state.tracker, schedSheet: 'MASTER ' + (state.opt.asAt.slice(-4) || '') }); }
     if (state.tab === 1 && !state.res && state.res2) state.tab = 2;
     if (state.tab !== 1 && !state.res2 && state.res) state.tab = 1;
     [1, 2, 3].forEach(n => { $('tab' + n).className = state.tab === n ? 'on' : ''; });
@@ -315,7 +323,7 @@
   [1, 2, 3].forEach(n => { $('tab' + n).onclick = () => { state.tab = n; run(); }; });
   const meta = () => ({ title: state.opt.title, prepared: state.opt.prepared, updated: state.opt.updated });
   const meta2 = () => ({ title: state.opt.title2, prepared: state.opt.prepared, updated: state.opt.asAt });
-  const meta3 = () => ({ title: state.opt.title3, prepared: state.opt.prepared, updated: state.opt.asAt });
+  const meta3 = () => ({ title: state.opt.title3, prepared: state.opt.prepared, updated: state.opt.asAt, entity: state.opt.entity });
 
   const PX = 100, PT = 100 / 72;
   function renderSlide(prims) {
@@ -432,6 +440,27 @@
       <td><span class="chip" style="background:#${S[i.mkey].color}33;color:#${S[i.mkey].txt}">${esc(S[i.mkey].name)}</span></td>
       <td class="r"><b>${L.fmtRM(i.value)}</b></td>
       <td class="muted">${esc([i.status, i.details].filter(Boolean).join(' · '))}</td><td class="muted">${esc(i.srcSheet || 'MASTER')}</td></tr>`).join('');
+    $('th3val').textContent = res.mode === 'lists' ? 'MP Amount (Control List)' : 'Approved Budget (A)';
+    if (res.mode === 'lists') {
+      const N = res.notes, sum = l => L.fmtRM(l.reduce((a, b) => a + (b.value || b.mp || 0), 0));
+      const lst = l => l.map(i => esc(`${i.vote}${i.title ? ' ' + i.title.slice(0, 40) : ''} (${i.year}) ${L.fmtRM(i.value || i.mp || 0)}`)).join('; ');
+      const w = [`Senarai CAPEX setiap tahun = Capex Control List FY${res.from}–FY${res.to} (sheet ${esc(state.opt.entity)}), hanya yang ada vote no. Status daripada Capex Schedule${res.withTracker ? ' + Project Tracker' : ''}. Nilai = MP amount.`];
+      if (!res.withTracker) w.push('<b>Project Tracker belum di-upload</b> — CAPEX yang di-defer/postpone belum dikenal pasti.');
+      if (N.special.length) w.push(`<b>Special Project dibuang</b> (${N.special.length}, ${sum(N.special)}): ${lst(N.special)}`);
+      if (N.rejected.length) w.push(`<b>MP Rejected tidak dikira</b> (${N.rejected.length}, ${sum(N.rejected)}): ${lst(N.rejected)}`);
+      if (N.deferred.length) w.push(`<b>Defer/Postpone ikut Project Tracker</b> → Cancel / Defer: ${lst(N.deferred)}`);
+      if (N.clCancelled.length) w.push(`<b>Cancelled dalam Control List</b> (tiada dalam Schedule) → Cancel / Defer: ${lst(N.clCancelled)}`);
+      if (N.assumed.length) w.push(`<b>Andaian</b>: Approved dalam Control List tetapi tiada dalam Schedule 2025/2026 → dianggap Closed (Capitalised) dalam tahun itu: ${lst(N.assumed)}`);
+      if (N.notApproved.length) w.push(`Tidak dikira (MP belum approved & tiada dalam Schedule): ${lst(N.notApproved)}`);
+      if (N.noVote.length) w.push(`Tidak dikira (tiada vote no.): ${N.noVote.length} baris, ${sum(N.noVote)}.`);
+      const mapped = res.items.filter(i => i.voteFrom);
+      if (mapped.length) w.push(`Vote no. diambil daripada Schedule (tiada dalam Control List, padan ikut tajuk/nilai): ${mapped.map(i => esc(`${i.vote} ${i.title.slice(0, 40)}`)).join('; ')}`);
+      if (res.diffs.length) w.push(`Beza nilai Control List (MP) vs Schedule (A) — nilai Control List digunakan: ${res.diffs.map(d => esc(`${d.vote} ${L.fmtRM(d.ctrl)} vs ${L.fmtRM(d.sched)}`)).join('; ')}`);
+      if (res.schedOnly.length) w.push(`Ada dalam Schedule (tahun ${res.from}–${res.to}) tetapi tiada dalam Control List tahun itu — tidak dikira: ${res.schedOnly.map(s => esc(`${s.vote} ${s.title.slice(0, 40)} (${s.year}) ${L.fmtRM(s.appr)}`)).join('; ')}`);
+      $('warnings3').innerHTML = `<div class="warn" style="margin-bottom:10px">${w.join('<br>')}</div>`;
+      $('detail3').style.display = '';
+      return;
+    }
     const w = [`Tahun vote ${res.from}–${res.to}. Budgeted + Unbudgeted, semua status (Closed, For Closure, WIP, Pending Approval, Cancelled), termasuk vote siri C.`];
     if (!res.specialKnown) w.push('<b>Capex Control List belum di-upload</b> — Special Project belum dibuang.');
     else if (res.special.length) w.push(`<b>Special Project dibuang</b> (Control List: Special Project = Yes): ${res.special.map(i => esc(`${i.vote} ${i.title} ${L.fmtRM(i.value)}`)).join('; ')}`);

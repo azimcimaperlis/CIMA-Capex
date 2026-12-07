@@ -63,6 +63,55 @@
     return null;
   }
 
+  // Financial year of a Control List workbook, from its "AOP 20xx CAPEX…" sheet name (or the file name).
+  function fyOf(names, fileName) {
+    for (const n of names) { const m = norm(n).match(/^aop (20\d\d) capex/); if (m) return +m[1]; }
+    const m = String(fileName || '').match(/fy[ _-]?(20\d\d)/i);
+    return m ? +m[1] : null;
+  }
+  // Entity sheet of a Control List, e.g. "NSCI PS", "NSCI PS - CAPEX LIST", "NSCI PS- CAPEX LIST".
+  function isEntitySheet(name, entity) {
+    const e = norm(entity).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`^${e}\\s*(-\\s*capex list)?$`).test(norm(name));
+  }
+  // Entity CAPEX list of one FY. Vote no. comes from a "Vote No" column, an unlabeled column of vote codes,
+  // or (FY2026 sheet has none) from MASTER CAPEX LIST by title + amount.
+  function parseEntityList(XLSX, wb, entity, master) {
+    const name = wb.SheetNames.find(n => isEntitySheet(n, entity));
+    if (!name || !wb.Sheets[name]) return [];
+    const rows = sheetRows(XLSX, wb.Sheets[name]);
+    const hi = findHeader(rows, ['mp status', 'entity']);
+    if (hi < 0) return [];
+    const h = rows[hi];
+    const C = {
+      st: colIndex(h, x => x === 'mp status'), ent: colIndex(h, x => x === 'entity'), bud: colIndex(h, x => x.startsWith('budgeted')),
+      aop: colIndex(h, x => x.includes('as per aop')), mp: colIndex(h, x => x.includes('as per mp')), appr: colIndex(h, x => x.includes('as per approved')),
+      title: colIndex(h, x => x === 'capex title'), dept: colIndex(h, x => x === 'department'), sp: colIndex(h, x => x.startsWith('special project?')),
+      vote: colIndex(h, x => x.startsWith('vote no')),
+    };
+    if (C.vote < 0) { // unlabeled column holding vote codes (FY2025)
+      let best = -1, bn = 0;
+      const nc = Math.max(...rows.slice(hi + 1).map(r => (r || []).length));
+      for (let j = 0; j < nc; j++) { const n = rows.slice(hi + 1).filter(r => r && /^[a-z]\d{3}$/i.test(String(r[j] == null ? '' : r[j]).trim())).length; if (n > bn) { bn = n; best = j; } }
+      if (bn >= 3) C.vote = best;
+    }
+    const g = (r, k) => (C[k] >= 0 ? r[C[k]] : null);
+    const out = rows.slice(hi + 1).filter(r => r && norm(g(r, 'ent')) === norm(entity)).map(r => ({
+      vote: C.vote >= 0 ? cleanVote(g(r, 'vote')) : '', mpStatus: String(g(r, 'st') || '').trim(), budget: String(g(r, 'bud') || '').trim(),
+      aop: num(g(r, 'aop')), mp: num(g(r, 'mp')), appr: num(g(r, 'appr')), title: String(g(r, 'title') || '').trim(), dept: String(g(r, 'dept') || '').trim(),
+      special: C.sp >= 0 ? /^y/i.test(String(g(r, 'sp') || '').trim()) : null,
+    })).filter(r => r.title || r.vote); // drops total / check rows
+    if (C.vote < 0 && master) { // map votes from MASTER CAPEX LIST
+      const pool = master.filter(m => norm(m.entity) === norm(entity) && m.vote), used = new Set();
+      out.forEach(r => {
+        let best = null, bs = 0;
+        pool.forEach(m => { if (used.has(m.vote)) return; const sc = overlap(tokens(r.title), tokens(m.title)).score + (Math.abs((m.mpAmt || 0) - r.mp) < 1 ? 0.2 : 0); if (sc > bs) { bs = sc; best = m; } });
+        if (best && bs >= 0.6) { used.add(best.vote); r.vote = best.vote; }
+      });
+    }
+    return out;
+  }
+
   // Control List sheet "AOP 2026 CAPEX": prior-year votes (YEAR ≤ 2025) carried into AOP.
   function parseControlPrior(XLSX, wb) {
     const name = wb.SheetNames.find(n => /^aop 20\d\d capex$/.test(norm(n)));
@@ -181,9 +230,13 @@
     return out;
   }
 
-  function parseWorkbook(XLSX, wb) {
+  function parseWorkbook(XLSX, wb, opt) {
+    opt = opt || {};
     const kind = detectKind(wb);
-    if (kind === 'control') return { kind, rows: parseControl(XLSX, wb), prior: parseControlPrior(XLSX, wb) };
+    if (kind === 'control') {
+      const rows = parseControl(XLSX, wb);
+      return { kind, rows, prior: parseControlPrior(XLSX, wb), fy: opt.fy || fyOf(wb.SheetNames, opt.fileName), list: parseEntityList(XLSX, wb, opt.entity || 'NSCI PS', rows) };
+    }
     if (kind === 'tracker') return { kind, rows: parseTracker(XLSX, wb) };
     if (kind === 'schedule') { const p = parseSchedule(XLSX, wb); return { kind, rows: p.rows, asAt: p.asAt, sheet: p.sheet, prev: p.prev }; }
     // Fallback: try both
@@ -600,10 +653,79 @@
   }
   const hasVote = v => { const x = String(v || '').trim(); return !!x && !/^0+$/.test(x); };
 
+  // COO view: CAPEX with vote no. per FY from the Control Lists (entity sheet), status from the Finance
+  // Schedule (MASTER + previous-year sheets), deferrals from the Project Tracker. Value = MP amount.
+  function movementFromLists(schedRows, opt) {
+    const fys = Object.keys(opt.lists).map(Number).filter(Boolean).sort((a, b) => a - b).slice(-opt.years);
+    const from = fys[0], to = fys[fys.length - 1];
+    const sched = {};
+    (opt.prev || []).slice().sort((a, b) => a.year - b.year).forEach(p => p.rows.forEach(r => { if (hasVote(r.vote)) sched[norm(r.vote)] = Object.assign({ sheet: p.sheet }, r); }));
+    schedRows.forEach(r => { if (hasVote(r.vote)) sched[norm(r.vote)] = Object.assign({ sheet: opt.schedSheet || 'MASTER' }, r); });
+    const defer = {};
+    (opt.tracker || []).forEach(t => { if (t.deferred && hasVote(t.vote)) defer[norm(t.vote)] = t; });
+    const items = [], notes = { rejected: [], special: [], notApproved: [], noVote: [], assumed: [], deferred: [], clCancelled: [] }, seen = new Set();
+    fys.forEach(fy => {
+      // one entry per vote (a vote can be split over several rows)
+      const byVote = {}, rows = [];
+      opt.lists[fy].forEach(r0 => {
+        const r = Object.assign({}, r0), k = norm(r.vote);
+        if (hasVote(r.vote) && byVote[k]) { byVote[k].mp += r.mp; byVote[k].appr += r.appr; return; }
+        if (hasVote(r.vote)) byVote[k] = r;
+        rows.push(r);
+      });
+      // approved rows without vote no.: match a Schedule vote of the same year by title / amount
+      const taken = new Set(rows.map(r => norm(r.vote)).filter(Boolean));
+      rows.forEach(r => {
+        if (hasVote(r.vote) || !/^approved/i.test(r.mpStatus)) return;
+        let best = null, bs = 0;
+        Object.values(sched).forEach(s => {
+          if (s.year !== fy || taken.has(norm(s.vote))) return;
+          const sc = overlap(tokens(r.title), tokens(s.title)).score + (r.mp && Math.abs(s.appr - r.mp) < 1 ? 0.5 : 0);
+          if (sc > bs) { bs = sc; best = s; }
+        });
+        if (best && bs >= 0.6) { r.vote = best.vote; r.voteFrom = 'Schedule'; taken.add(norm(best.vote)); }
+      });
+      rows.forEach(r => {
+        const st = norm(r.mpStatus), s = hasVote(r.vote) ? sched[norm(r.vote)] : null, x = Object.assign({ year: fy }, r);
+        if (!hasVote(r.vote)) { notes.noVote.push(x); return; }
+        seen.add(norm(r.vote));
+        if (r.special) { notes.special.push(Object.assign(x, { value: r.mp || r.appr || (s ? s.appr : 0) })); return; }
+        if (st === 'rejected') { notes.rejected.push(x); return; }
+        if (!s && !/^(approved|cancel)/.test(st)) { notes.notApproved.push(x); return; }
+        let k, src;
+        const d = defer[norm(r.vote)];
+        if (d) { k = 'cancel'; src = `Tracker: ${d.section}`; notes.deferred.push(x); }
+        else if (s) { k = mKey(s.status); src = `${s.sheet}: ${s.status}`; }
+        else if (st.startsWith('cancel')) { k = 'cancel'; src = 'Control List: Cancelled'; notes.clCancelled.push(x); }
+        else { k = 'closed'; src = `Tiada dalam Schedule — dianggap Closed dalam ${fy}`; notes.assumed.push(x); }
+        if (!k) { notes.notApproved.push(x); return; }
+        items.push({
+          vote: r.vote, year: fy, bucket: String(fy), title: r.title || (s ? s.title : ''), dept: r.dept || (s ? s.dept : ''), budget: r.budget,
+          status: s ? s.status : `Control List: ${r.mpStatus}`, details: s ? s.details : '', srcSheet: src, mkey: k,
+          value: r.mp || r.appr || (s ? s.appr : 0), schedValue: s ? s.appr : null, voteFrom: r.voteFrom || '',
+        });
+      });
+    });
+    const diffs = items.filter(i => i.schedValue != null && Math.abs(i.value - i.schedValue) > 1000).map(i => ({ vote: i.vote, title: i.title, sched: i.schedValue, ctrl: i.value }));
+    const schedOnly = Object.values(sched).filter(s => s.year >= from && s.year <= to && !seen.has(norm(s.vote)) && mKey(s.status));
+    const summarize = list => {
+      const counts = {}, val = {};
+      MSTAT.forEach(s => { const l = list.filter(i => i.mkey === s.key); counts[s.key] = l.length; val[s.key] = l.reduce((a, b) => a + b.value, 0); });
+      return { count: list.length, counts, valBy: val, value: list.reduce((a, b) => a + b.value, 0) };
+    };
+    const buckets = fys.map(fy => { const l = items.filter(i => i.year === fy); return Object.assign({ name: String(fy), items: l }, summarize(l)); });
+    return {
+      mode: 'lists', items, buckets, total: summarize(items), from, to, fys, notes, diffs, schedOnly,
+      special: notes.special, specialKnown: true, prevSheets: (opt.prev || []).map(p => p.sheet), schedSheet: opt.schedSheet || 'MASTER',
+      withTracker: !!(opt.tracker && opt.tracker.length), excluded: [], added: [], statuses: MSTAT,
+    };
+  }
+
   // rows = MASTER sheet (latest status). opt.prev = previous-year schedule sheets [{sheet, rows}] for CAPEX
   // closed/cancelled before the MASTER sheet started. opt.prior = Control List "AOP 2026 CAPEX" rows.
   function analyzeMovement(rows, opt) {
-    opt = Object.assign({ to: null, years: 3, prev: [], prior: null, entity: 'NSCI PS', special: null }, opt || {});
+    opt = Object.assign({ to: null, years: 3, prev: [], prior: null, entity: 'NSCI PS', special: null, lists: null, tracker: null }, opt || {});
+    if (opt.lists && Object.keys(opt.lists).length) return movementFromLists(rows, opt);
     const spec = new Set((opt.special || []).map(norm)), special = [];
     const to = opt.to || Math.max(...rows.filter(r => hasVote(r.vote)).map(r => r.year));
     const from = to - opt.years + 1;
@@ -656,11 +778,11 @@
     const buckets = [];
     for (let y = from; y <= to; y++) { const l = items.filter(i => i.year === y); buckets.push(Object.assign({ name: String(y), items: l }, summarize(l))); }
     const prevSheets = (opt.prev || []).map(p => p.sheet);
-    return { items, buckets, total: summarize(items), excluded, added, diffs, special, specialKnown: !!opt.special, from, to, prevSheets, withControl: !!opt.prior, statuses: MSTAT };
+    return { mode: 'schedule', items, buckets, total: summarize(items), excluded, added, diffs, special, specialKnown: !!opt.special, from, to, prevSheets, withControl: !!opt.prior, statuses: MSTAT };
   }
 
   function layoutMovement(res, meta) {
-    meta = Object.assign({ title: `D(iii). CAPEX Movement by Vote Year — BK Plant`, prepared: 'Prepared for MORPH', updated: '' }, meta || {});
+    meta = Object.assign({ title: `D(iii). CAPEX Movement by Year — BK Plant`, prepared: 'Prepared for MORPH', updated: '' }, meta || {});
     const P = [];
     const rect = (x, y, w, h, o) => P.push(Object.assign({ t: 'rect', x, y, w, h }, o));
     const text = (x, y, w, h, runs, o) => P.push(Object.assign({ t: 'text', x, y, w, h, runs: typeof runs === 'string' ? [{ text: runs }] : runs }, o));
@@ -671,17 +793,17 @@
 
     text(0.4, 0.22, 12.5, 0.55, meta.title, { size: 26, bold: true, color: COL.navy });
     text(0.4, 0.78, 12.5, 0.3, [
-      { text: `${fmtRM(T.value)} approved`, bold: true }, { text: ` (${T.count} CAPEX with vote no., ${res.from}–${res.to}${res.specialKnown ? ', excl. Special Projects' : ''}): ` },
+      { text: res.mode === 'lists' ? fmtRM(T.value) : `${fmtRM(T.value)} approved`, bold: true }, { text: ` (${T.count} CAPEX with vote no., ${res.from}–${res.to}${res.specialKnown ? ', excl. Special Projects' : ''}): ` },
       { text: `${fmtRM(V.closed)} capitalised`, bold: true }, { text: ', ' },
       { text: `${fmtRM(V.closure)} waiting to capitalise`, bold: true }, { text: ', ' },
       { text: `${fmtRM(V.wip)} WIP`, bold: true }, { text: ', ' },
-      { text: `${fmtRM(V.cancel)} cancelled`, bold: true }, { text: '.' },
+      { text: `${fmtRM(V.cancel)} ${res.mode === 'lists' ? 'cancelled / deferred' : 'cancelled'}`, bold: true }, { text: '.' },
     ], { size: 11, color: COL.text });
 
     rect(0.4, 1.2, 12.53, 0.36, { fill: COL.navy });
     rect(0.48, 1.25, 0.26, 0.26, { fill: 'FFFFFF' });
     text(0.48, 1.25, 0.26, 0.26, '3', { size: 10, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
-    text(0.85, 1.2, 8.5, 0.36, `CAPEX WITH VOTE NO. ${res.from}–${res.to} — STATUS BY VOTE YEAR (Approved Budget, RM)`, { size: 12, bold: true, color: 'FFFFFF', valign: 'middle' });
+    text(0.85, 1.2, 8.5, 0.36, `CAPEX WITH VOTE NO. ${res.from}–${res.to} — STATUS BY ${res.mode === 'lists' ? 'CAPEX YEAR (MP amount' : 'VOTE YEAR (Approved Budget'}, RM)`, { size: 12, bold: true, color: 'FFFFFF', valign: 'middle' });
     text(9.4, 1.2, 3.45, 0.36, meta.prepared, { size: 9, italic: true, color: 'FFFFFF', align: 'right', valign: 'middle' });
 
     // Legend
@@ -719,7 +841,7 @@
       const y = ty + k * rh;
       if (r.key === 'year') {
         rect(labX, y, fx + fw - labX, rh, { fill: COL.navy });
-        text(labX + 0.1, y, labW, rh, 'Vote year', { size: 9.5, bold: true, color: 'FFFFFF', valign: 'middle' });
+        text(labX + 0.1, y, labW, rh, res.mode === 'lists' ? 'CAPEX year (FY)' : 'Vote year', { size: 9.5, bold: true, color: 'FFFFFF', valign: 'middle' });
         res.buckets.forEach((b, i) => text(colX(i), y, cw, rh, b.name, { size: 10.5, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' }));
         return;
       }
@@ -754,6 +876,14 @@
       if (k < MSTAT.length - 1) line(px + 0.12, iy + ih - 0.03, px + pw - 0.12, iy + ih - 0.03, { color: 'E3E7ED', w: 0.75 });
     });
 
+    if (res.mode === 'lists') {
+      const sv = res.special.reduce((a, b) => a + b.value, 0);
+      const l1 = `CAPEX list: Capex Control List FY${res.from}–FY${res.to} (${meta.entity || 'NSCI PS'}) · Status: Finance CAPEX Schedule (${[res.schedSheet].concat(res.prevSheets).join(' + ')})${res.withTracker ? ' + Project Tracker (deferred / postponed)' : ''}`;
+      const l2 = `Value = MP amount (Control List) · CAPEX with vote no.; excl. rejected MPs${res.special.length ? ` · Excl. Special Projects: ${res.special.map(i => i.vote).join(', ')} (${fmtRM(sv)})` : ''}`;
+      text(0.4, 6.92, 8.9, 0.5, `${l1}\n${l2}\nCapitalised = Closed · Waiting = For Closure · WIP incl. Pending Approval · Cancel/Defer = Cancelled, KIV, deferred or postponed · (n) = no. of CAPEX · % = share of the year`, { size: 7, color: COL.grey });
+      text(9.4, 7.0, 3.53, 0.2, meta.updated ? `Data as at: ${meta.updated}` : '', { size: 7, color: COL.grey, align: 'right' });
+      return P;
+    }
     const src = ['Finance CAPEX Schedule (MASTER ' + res.to].concat(res.prevSheets).join(' + ') + ')' + (res.withControl ? ' + Capex Control List' : '');
     const sp = res.special.length ? `Excl. Special Projects: ${res.special.map(i => i.vote).join(', ')} (${fmtRM(res.special.reduce((a, b) => a + b.value, 0))})` : (res.specialKnown ? 'No Special Projects' : 'Special Projects not identified (Control List not loaded)');
     text(0.4, 6.92, 8.9, 0.5, `Source: ${src}\nValue = Approved Budget (A) · CAPEX with vote no. (budgeted + unbudgeted) · ${sp}\nCapitalised = Closed · Waiting = For Closure · WIP incl. Pending Approval · Cancel/Defer = Cancelled or KIV/Defer · (n) = no. of CAPEX · % = share of the year`, { size: 7, color: COL.grey });
@@ -794,5 +924,5 @@
     return slide;
   }
 
-  return { parseWorkbook, parseControl, parseControlPrior, parseTracker, parseSchedule, analyze, analyzeLegacy, analyzeMovement, layout, layoutLegacy, layoutMovement, toPptx, fmtRM, STAGES, LSTAT, MSTAT, COL };
+  return { parseWorkbook, parseControl, parseControlPrior, parseEntityList, fyOf, isEntitySheet, parseTracker, parseSchedule, analyze, analyzeLegacy, analyzeMovement, layout, layoutLegacy, layoutMovement, toPptx, fmtRM, STAGES, LSTAT, MSTAT, COL };
 });

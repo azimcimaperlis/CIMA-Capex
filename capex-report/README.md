@@ -26,10 +26,13 @@ Fail ke-3: **NSCIPS Capex Schedule** — sheet `MASTER 2026` (dibaca sheet ini s
   - *WIP* — belum boleh (projek masih berjalan).
 - **Kumpulan tahun**: ≤2021, 2022, 2023, 2024, 2025. Tinggi bar = RM.
 
-## Tab D(iii) — CAPEX Movement by Vote Year (2024–2026)
-Fail sama (NSCIPS Capex Schedule). Sheet: `MASTER 2026` (status terkini) + `A005-14-1 PS 2025` (CAPEX Closed/Cancelled sepanjang 2025). Capex Control List (`AOP 2026 CAPEX`) jika di-upload: vote yang tiada dalam schedule; KIV/defer → Cancel / Defer.
-- **Skop**: 3 tahun vote terkini (2024, 2025, 2026), hanya CAPEX yang ada vote no. (termasuk siri C), Budgeted + Unbudgeted. **Special Project dibuang** (Control List: Special Project? = Yes). **Nilai RM = Approved Budget (A)**.
-- **Kategori (STATUS CAPEX)**: *Capitalised* = Closed · *Waiting to capitalise* = For Closure · *WIP* = WIP + Pending Approval · *Cancel / Defer* = Cancelled / KIV / Defer.
-- Jadual slaid: RM (bilangan) · % daripada jumlah tahun. Nota: CAPEX 2024 yang Closed dalam 2024 sendiri perlukan sheet PS 2024.
+## Tab D(iii) — CAPEX Movement by Year 2024–2026 (soalan COO)
+Upload: Capex Control List **FY2024, FY2025, FY2026** + NSCIPS Capex Schedule + Project Tracker.
+- **Senarai CAPEX setiap tahun** = Control List FY itu, sheet entity (`NSCI PS- CAPEX LIST` / `NSCI PS - CAPEX LIST` / `NSCI PS`), hanya yang ada vote no. FY2026 tiada lajur vote → dipadankan dengan `MASTER CAPEX LIST`.
+- **Tidak dikira**: MP Rejected, Special Project, MP belum approved yang tiada dalam Schedule, baris tanpa vote.
+- **Nilai RM = MP amount** (Control List).
+- **Status**: Schedule `MASTER 2026`, jika tiada → `A005-14-1 PS 2025`. Project Tracker *Postpone / Differ* → Cancel / Defer. Approved tetapi tiada dalam Schedule → dianggap Closed (dipaparkan sebagai andaian).
+- **Kategori**: *Capitalised* = Closed · *Waiting to capitalise* = For Closure · *WIP* = WIP + Pending Approval · *Cancel / Defer* = Cancelled / KIV / Defer / Postpone.
+- Tanpa Control List tahun lepas, D(iii) guna Capex Schedule sahaja (Approved Budget, ikut tahun vote).
 
 Download PowerPoint mengandungi semua slaid yang datanya ada (D(i) perlukan fail 1+2; D(ii) & D(iii) perlukan fail 3).

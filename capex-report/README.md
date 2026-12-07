@@ -29,10 +29,10 @@ Fail ke-3: **NSCIPS Capex Schedule** — sheet `MASTER 2026` (dibaca sheet ini s
 ## Tab D(iii) — CAPEX Movement by Year 2024–2026 (soalan COO)
 Upload: Capex Control List **FY2024, FY2025, FY2026** + NSCIPS Capex Schedule + Project Tracker.
 - **Senarai CAPEX setiap tahun** = Control List FY itu, sheet entity (`NSCI PS- CAPEX LIST` / `NSCI PS - CAPEX LIST` / `NSCI PS`), hanya yang ada vote no. FY2026 tiada lajur vote → dipadankan dengan `MASTER CAPEX LIST`.
-- **Tidak dikira**: MP Rejected, Special Project, MP belum approved yang tiada dalam Schedule, baris tanpa vote.
+- **Jumlah sebenar** = semua CAPEX FY itu yang ada vote no., termasuk yang tidak sampai diluluskan (MP Rejected / Cancelled / belum approved → Cancel / Defer), seperti Business Case dalam D(i). **Tidak dikira**: Special Project, baris tanpa vote.
 - **Nilai RM = MP amount** (Control List).
 - **Status**: Schedule `MASTER 2026`, jika tiada → `A005-14-1 PS 2025`. Project Tracker *Postpone / Differ* → Cancel / Defer. Approved tetapi tiada dalam Schedule → dianggap Closed (dipaparkan sebagai andaian).
-- **Kategori**: *Capitalised* = Closed · *Waiting to capitalise* = For Closure · *WIP* = WIP + Pending Approval · *Cancel / Defer* = Cancelled / KIV / Defer / Postpone.
+- **Kategori**: *Capitalised* = Closed · *Waiting to capitalise* = For Closure · *WIP* = WIP + Pending Approval · *Cancel / Defer* = Cancelled / Rejected / belum approved / KIV / Defer / Postpone.
 - Tanpa Control List tahun lepas, D(iii) guna Capex Schedule sahaja (Approved Budget, ikut tahun vote).
 
 Download PowerPoint mengandungi semua slaid yang datanya ada (D(i) perlukan fail 1+2; D(ii) & D(iii) perlukan fail 3).

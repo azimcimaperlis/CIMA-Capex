@@ -690,11 +690,12 @@
         if (!hasVote(r.vote)) { notes.noVote.push(x); return; }
         seen.add(norm(r.vote));
         if (r.special) { notes.special.push(Object.assign(x, { value: r.mp || r.appr || (s ? s.appr : 0) })); return; }
-        if (st === 'rejected') { notes.rejected.push(x); return; }
-        if (!s && !/^(approved|cancel)/.test(st)) { notes.notApproved.push(x); return; }
         let k, src;
         const d = defer[norm(r.vote)];
-        if (d) { k = 'cancel'; src = `Tracker: ${d.section}`; notes.deferred.push(x); }
+        // Never approved (rejected, or MP not approved and never opened in the Schedule) → Cancel / Defer
+        if (st === 'rejected') { k = 'cancel'; src = 'Control List: MP Rejected'; notes.rejected.push(x); }
+        else if (!s && !/^(approved|cancel)/.test(st)) { k = 'cancel'; src = `Control List: MP ${r.mpStatus || '-'}, tiada dalam Schedule`; notes.notApproved.push(x); }
+        else if (d) { k = 'cancel'; src = `Tracker: ${d.section}`; notes.deferred.push(x); }
         else if (s) { k = mKey(s.status); src = `${s.sheet}: ${s.status}`; }
         else if (st.startsWith('cancel')) { k = 'cancel'; src = 'Control List: Cancelled'; notes.clCancelled.push(x); }
         else { k = 'closed'; src = `Tiada dalam Schedule — dianggap Closed dalam ${fy}`; notes.assumed.push(x); }
@@ -703,8 +704,16 @@
           vote: r.vote, year: fy, bucket: String(fy), title: r.title || (s ? s.title : ''), dept: r.dept || (s ? s.dept : ''), budget: r.budget,
           status: s ? s.status : `Control List: ${r.mpStatus}`, details: s ? s.details : '', srcSheet: src, mkey: k,
           value: r.mp || r.appr || (s ? s.appr : 0), schedValue: s ? s.appr : null, voteFrom: r.voteFrom || '',
+          neverApproved: k === 'cancel' && (st === 'rejected' || (!s && !/^approved/.test(st)) || (/^(cancel|prepared)/.test(st) && !r.appr)),
         });
       });
+    });
+    // Cancelled / rejected CAPEX raised again in a later year (similar title) — shows the movement.
+    items.forEach(i => {
+      if (i.mkey !== 'cancel') return;
+      const ti = tokens(i.title);
+      const later = items.find(j => j.year > i.year && j !== i && (() => { const o = overlap(ti, tokens(j.title)); return o.n >= 2 && o.score >= 0.6; })());
+      if (later) i.reraised = `${later.vote} (${later.year})`;
     });
     const diffs = items.filter(i => i.schedValue != null && Math.abs(i.value - i.schedValue) > 1000).map(i => ({ vote: i.vote, title: i.title, sched: i.schedValue, ctrl: i.value }));
     const schedOnly = Object.values(sched).filter(s => s.year >= from && s.year <= to && !seen.has(norm(s.vote)) && mKey(s.status));
@@ -879,8 +888,8 @@
     if (res.mode === 'lists') {
       const sv = res.special.reduce((a, b) => a + b.value, 0);
       const l1 = `CAPEX list: Capex Control List FY${res.from}–FY${res.to} (${meta.entity || 'NSCI PS'}) · Status: Finance CAPEX Schedule (${[res.schedSheet].concat(res.prevSheets).join(' + ')})${res.withTracker ? ' + Project Tracker (deferred / postponed)' : ''}`;
-      const l2 = `Value = MP amount (Control List) · CAPEX with vote no.; excl. rejected MPs${res.special.length ? ` · Excl. Special Projects: ${res.special.map(i => i.vote).join(', ')} (${fmtRM(sv)})` : ''}`;
-      text(0.4, 6.92, 8.9, 0.5, `${l1}\n${l2}\nCapitalised = Closed · Waiting = For Closure · WIP incl. Pending Approval · Cancel/Defer = Cancelled, KIV, deferred or postponed · (n) = no. of CAPEX · % = share of the year`, { size: 7, color: COL.grey });
+      const l2 = `Value = MP amount (Control List) · All CAPEX with vote no., incl. MPs not approved${res.special.length ? ` · Excl. Special Projects: ${res.special.map(i => i.vote).join(', ')} (${fmtRM(sv)})` : ''}`;
+      text(0.4, 6.92, 8.9, 0.5, `${l1}\n${l2}\nCapitalised = Closed · Waiting = For Closure · WIP incl. Pending Approval · Cancel/Defer = cancelled, rejected, not approved, KIV, deferred or postponed · (n) = no. of CAPEX · % = share of year`, { size: 7, color: COL.grey });
       text(9.4, 7.0, 3.53, 0.2, meta.updated ? `Data as at: ${meta.updated}` : '', { size: 7, color: COL.grey, align: 'right' });
       return P;
     }

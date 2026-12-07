@@ -211,7 +211,8 @@
       </ul>
       <h4>Skop &amp; nilai</h4>
       <ul>
-        <li><b>Jumlah sebenar</b> = semua CAPEX dalam Control List FY itu yang <b>ada vote no.</b> (Budgeted + Unbudgeted), termasuk yang tidak sampai diluluskan — sama seperti peringkat Business Case dalam D(i). <b>Tidak dikira:</b> <b>Special Project</b> (<code>Special Project? = Yes</code>) dan baris tanpa vote.</li>
+        <li><b>Budgeted sahaja</b> (lajur <code>Budgeted/ Unbudgeted</code> dalam Control List). Unbudgeted dibuang, kecuali vote dalam tetapan "Vote tambahan dalam skop" (cth. C114, sama seperti D(i)).</li>
+        <li><b>Jumlah sebenar</b> = semua CAPEX Budgeted dalam Control List FY itu yang <b>ada vote no.</b>, termasuk yang tidak sampai diluluskan — sama seperti peringkat Business Case dalam D(i). <b>Tidak dikira:</b> <b>Special Project</b> (<code>Special Project? = Yes</code>) dan baris tanpa vote.</li>
         <li><b>Nilai RM = MP amount</b> (<code>Total Amount as per MP</code>, Control List). Vote yang dipecah beberapa baris dijumlahkan.</li>
       </ul>
       <h4>Kategori</h4>
@@ -307,7 +308,7 @@
     if (state.schedule) { state.res2 = L.analyzeLegacy(state.schedule, { cutoff: 2025 }); state.res3 = L.analyzeMovement(state.schedule, { years: 3, prev: state.schedulePrev, prior: state.controlPrior, entity: state.opt.entity,
       special: state.control ? state.control.filter(r => r.special && String(r.entity).trim().toLowerCase() === state.opt.entity.trim().toLowerCase()).map(r => r.vote).filter(Boolean) : null,
       lists: Object.fromEntries(Object.entries(state.controls).filter(([fy, c]) => +fy && c.list.length).map(([fy, c]) => [fy, c.list])),
-      tracker: state.tracker, schedSheet: 'MASTER ' + (state.opt.asAt.slice(-4) || '') }); }
+      tracker: state.tracker, budgetedOnly: true, extraVotes: state.opt.extra.split(/[,\s]+/).filter(Boolean), schedSheet: 'MASTER ' + (state.opt.asAt.slice(-4) || '') }); }
     if (state.tab === 1 && !state.res && state.res2) state.tab = 2;
     if (state.tab !== 1 && !state.res2 && state.res) state.tab = 1;
     [1, 2, 3].forEach(n => { $('tab' + n).className = state.tab === n ? 'on' : ''; });
@@ -447,6 +448,7 @@
       const w = [`Senarai CAPEX setiap tahun = Capex Control List FY${res.from}–FY${res.to} (sheet ${esc(state.opt.entity)}), hanya yang ada vote no. Status daripada Capex Schedule${res.withTracker ? ' + Project Tracker' : ''}. Nilai = MP amount.`];
       if (!res.withTracker) w.push('<b>Project Tracker belum di-upload</b> — CAPEX yang di-defer/postpone belum dikenal pasti.');
       if (N.special.length) w.push(`<b>Special Project dibuang</b> (${N.special.length}, ${sum(N.special)}): ${lst(N.special)}`);
+      if (N.unbudgeted.length) w.push(`<b>Unbudgeted dibuang</b> (Budgeted sahaja; vote tambahan dalam tetapan dikekalkan: ${esc(res.extraVotes.join(', ') || 'tiada')}) — ${N.unbudgeted.length} CAPEX, ${sum(N.unbudgeted)}: ${lst(N.unbudgeted)}`);
       const na = res.items.filter(i => i.neverApproved);
       if (na.length) w.push(`<b>Termasuk dalam jumlah (seperti Business Case D(i))</b> — CAPEX yang tidak sampai diluluskan (MP Rejected / Cancelled / belum approved) → Cancel / Defer: ${na.length} CAPEX, ${L.fmtRM(na.reduce((a, b) => a + b.value, 0))}.`);
       const rr = res.items.filter(i => i.reraised);

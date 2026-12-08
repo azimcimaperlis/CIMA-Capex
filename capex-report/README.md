@@ -13,13 +13,13 @@ Data diproses dalam browser sahaja — **jangan commit fail Excel ke repo ini (r
 - **Business Case**: baris tracker di bawah seksyen *DIFFER/POSTPONE* → *Deferred*; MP status `Cancelled` → *Cancelled*; `Unbudgeted…` → *Reclassified → Unbudgeted*.
 - **MP**: MP status bukan `Approved`.
 - **Execution**: mana-mana baris tracker PO = ✓.
-- **Completed**: ditanda manual di dashboard (disimpan dalam browser).
+- **Completed**: STATUS CAPEX dalam Capex Schedule (MASTER) = For Closure / Closed (walaupun tiada dalam tracker), atau ditanda manual di dashboard.
 - **Tender**: selainnya (termasuk CAPEX yang tiada dalam tracker).
 
 ## Tab D(ii) — CAPEX 2025 & ke bawah yang belum tutup
-Fail ke-3: **NSCIPS Capex Schedule** — sheet `MASTER 2026` (dibaca sheet ini sahaja).
+Fail ke-3: **NSCIPS Capex Schedule** — sheet `MASTER 2026` (status). Disemak dengan Capex Control List FY2024–FY2025 (label budgeted) dan Project Tracker (PO / deferral).
 - **Nilai RM = lajur Q** (ESTIMATED TOTAL SPENT TO DATE (E)). Approved Budget tidak digunakan.
-- **Skop**: YEAR ≤ 2025, STATUS = WIP atau For Closure. Diabaikan: vote siri C, Closed, Cancelled, dan nilai Q negatif.
+- **Skop**: YEAR ≤ 2025, STATUS = WIP atau For Closure, **Budgeted sahaja**. Label budgeted daripada Control List jika vote ada di situ (menang jika berbeza dengan Schedule), jika tidak ikut Schedule. Diabaikan: unbudgeted (termasuk `0000 Capex General`), Special Project, vote siri C, Closed, Cancelled, dan nilai Q negatif.
 - **Kategori (STATUS CAPEX + DETAILS)**:
   - *Capitalizing* — For Closure + DETAILS `Capitalization in Progress` → **boleh capitalize** (COV diterima).
   - *Waiting COV* — For Closure + DETAILS lain/kosong → belum boleh (COV belum diterima).

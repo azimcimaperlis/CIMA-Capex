@@ -117,7 +117,7 @@
 
   <section class="card" id="detail" style="display:none">
     <h2>4. Senarai CAPEX &amp; tanda Completed</h2>
-    <p class="muted" style="margin-top:-6px">Tandakan <b>Completed</b> untuk CAPEX yang sudah siap (COV). Pilihan disimpan dalam browser ini.</p>
+    <p class="muted" style="margin-top:-6px">CAPEX berstatus <b>For Closure / Closed</b> dalam Capex Schedule automatik jadi <b>Completed</b>. Tanda manual masih boleh untuk yang lain (disimpan dalam browser ini).</p>
     <div id="warnings"></div>
     <div class="filter" id="filter"></div>
     <div class="tablewrap"><table>
@@ -170,18 +170,20 @@
         <tr><td>Business Case — Reclassified</td><td>Budgeted/Unbudgeted bermula dengan <code>Unbudgeted</code> (cth. C114)</td></tr>
         <tr><td>MP</td><td>MP status bukan <code>Approved</code></td></tr>
         <tr><td>Execution</td><td>Mana-mana baris tracker untuk vote itu ada <code>PO</code> = ✓</td></tr>
-        <tr><td>Completed</td><td>Ditanda manual (checkbox) dalam senarai D(i)</td></tr>
+        <tr><td>Completed</td><td>STATUS CAPEX dalam Capex Schedule (MASTER) = <code>For Closure</code> atau <code>Closed</code> (walaupun tiada dalam tracker), atau ditanda manual (checkbox)</td></tr>
         <tr><td>Tender</td><td>Selain di atas, termasuk CAPEX yang tiada dalam tracker</td></tr>
       </table>
     </details>
 
     <details>
       <summary>Slaid D(ii) — CAPEX 2025 &amp; ke bawah belum tutup (fail 3: NSCIPS Capex Schedule)</summary>
-      <h4>Fail 3: NSCIPS Capex Schedule → sheet <code>MASTER 2026</code> sahaja</h4>
+      <h4>Fail 3: NSCIPS Capex Schedule → sheet <code>MASTER 2026</code> (status) + Capex Control List (label budgeted) + Project Tracker (semakan)</h4>
       <ul>
         <li>Lajur dibaca: <code>STATUS CAPEX</code>, <code>DETAILS</code>, <code>VOTE NO</code>, <code>YEAR</code>, <code>DESCRIPTION</code>, <code>ESTIMATED TOTAL SPENT TO DATE (E)</code> — <b>lajur Q</b>.</li>
         <li><b>Approved Budget tidak digunakan.</b> Semua nilai RM = lajur Q.</li>
-        <li><b>Skop:</b> YEAR ≤ 2025 <b>dan</b> STATUS CAPEX = <code>WIP</code> atau <code>For Closure</code>.</li>
+        <li><b>Skop:</b> YEAR ≤ 2025 <b>dan</b> STATUS CAPEX = <code>WIP</code> atau <code>For Closure</code> <b>dan Budgeted sahaja</b>.</li>
+        <li><b>Budgeted:</b> label Budgeted/Unbudgeted daripada Capex Control List (FY2024, FY2025) jika vote ada di situ — Control List menang jika berbeza dengan Schedule (cth. B210, B215). Vote lebih lama (tiada Control List) ikut lajur Budget dalam Schedule. Unbudgeted dibuang, termasuk <code>0000 Capex General</code>. Special Project (Control List) dibuang.</li>
+        <li><b>Procurement Tracker:</b> disemak untuk vote ≤2025 — PO issued / deferred dipaparkan dalam senarai; jika ada yang deferred, dinyatakan dalam nota kaki.</li>
         <li><b>Diabaikan:</b> Vote No bermula dengan <code>C</code> (vote 2026), STATUS <code>Closed</code> / <code>Cancelled</code>, baris subtotal, dan baris dengan nilai lajur Q negatif (disenaraikan sebagai amaran).</li>
         <li><b>Data as at</b> diambil daripada tarikh di bahagian header sheet (cth. 31.10.2026).</li>
       </ul>
@@ -301,11 +303,12 @@
     state.res = null; state.res2 = null; state.res3 = null;
     if (state.control && state.tracker) {
       const res = L.analyze(state.control, state.tracker, {
-        entity: state.opt.entity, extraVotes: state.opt.extra.split(/[,\s]+/).filter(Boolean), completed: state.opt.completed,
+        entity: state.opt.entity, extraVotes: state.opt.extra.split(/[,\s]+/).filter(Boolean), completed: state.opt.completed, schedule: state.schedule,
       });
       if (res.items.length) state.res = res; else showErr(`Tiada CAPEX dijumpai untuk entity "${state.opt.entity}".`);
     }
-    if (state.schedule) { state.res2 = L.analyzeLegacy(state.schedule, { cutoff: 2025 }); state.res3 = L.analyzeMovement(state.schedule, { years: 3, prev: state.schedulePrev, prior: state.controlPrior, entity: state.opt.entity,
+    if (state.schedule) { const lists = Object.fromEntries(Object.entries(state.controls).filter(([fy, c]) => +fy && c.list.length).map(([fy, c]) => [fy, c.list]));
+      state.res2 = L.analyzeLegacy(state.schedule, { cutoff: 2025, lists, budgetedOnly: true, extraVotes: state.opt.extra.split(/[,\s]+/).filter(Boolean), tracker: state.tracker }); state.res3 = L.analyzeMovement(state.schedule, { years: 3, prev: state.schedulePrev, prior: state.controlPrior, entity: state.opt.entity,
       special: state.control ? state.control.filter(r => r.special && String(r.entity).trim().toLowerCase() === state.opt.entity.trim().toLowerCase()).map(r => r.vote).filter(Boolean) : null,
       lists: Object.fromEntries(Object.entries(state.controls).filter(([fy, c]) => +fy && c.list.length).map(([fy, c]) => [fy, c.list])),
       tracker: state.tracker, budgetedOnly: true, extraVotes: state.opt.extra.split(/[,\s]+/).filter(Boolean), schedSheet: 'MASTER ' + (state.opt.asAt.slice(-4) || '') }); }
@@ -391,7 +394,7 @@
       const canDone = i.stage === 'exec' || i.stage === 'done';
       return `<tr><td><b>${esc(i.vote)}</b></td><td>${esc(i.title)}${i.tag ? `<br><span class="muted">${esc(i.tag)}</span>` : ''}</td><td>${esc(i.dept)}</td>
         <td class="r">${L.fmtRM(i.value)}</td><td>${chip(stageOf(i.stage))}</td><td class="muted">${esc(i.status)}</td>
-        <td>${canDone ? `<input type="checkbox" data-v="${esc(i.vote)}" ${i.stage === 'done' ? 'checked' : ''}>` : ''}</td></tr>`;
+        <td>${i.schedDone && i.stage === 'done' ? '<input type="checkbox" checked disabled title="Ikut Capex Schedule">' : canDone ? `<input type="checkbox" data-v="${esc(i.vote)}" ${i.stage === 'done' ? 'checked' : ''}>` : ''}</td></tr>`;
     }).join('');
     $('tbody').querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = () => {
       const set = new Set(state.opt.completed);
@@ -401,6 +404,8 @@
     const w = [];
     const nt = res.notInTracker.filter(i => i.stage === 'tender');
     if (nt.length) w.push(`<b>Tiada dalam Project Tracker</b> — dikira sebagai Tender: ${nt.map(i => esc(i.vote + ' ' + i.title)).join('; ')}`);
+    if (res.schedDone.length) w.push(`<b>Completed ikut Capex Schedule</b> (For Closure / Closed): ${res.schedDone.map(i => esc(`${i.vote} ${i.title} — ${i.schedStatus}, ${L.fmtRM(i.value)}`)).join('; ')}`);
+    else if (!res.withSchedule) w.push('Upload Capex Schedule supaya CAPEX For Closure / Closed automatik jadi Completed.');
     $('warnings').innerHTML = w.length ? `<div class="warn" style="margin-bottom:10px">${w.join('<br>')}</div>` : '';
     $('detail').style.display = '';
   }
@@ -419,8 +424,15 @@
     $('tbody2').innerHTML = rows.map(i => `<tr><td><b>${esc(i.vote)}</b></td><td>${i.year}</td><td>${esc(i.title)}</td><td>${esc(i.dept)}</td>
       <td><span class="chip" style="background:#${S[i.skey].color}33;color:#${S[i.skey].txt}">${esc(S[i.skey].short)}</span></td>
       <td class="r"><b>${L.fmtRM(i.value)}</b></td>
-      <td class="muted">${esc([i.status, i.details].filter(Boolean).join(' · '))}</td><td class="muted">${esc(i.remarks)}</td></tr>`).join('');
+      <td class="muted">${esc([i.status, i.details].filter(Boolean).join(' · '))}${i.tracker ? `<br>Tracker: ${esc(i.tracker)}` : ''}</td><td class="muted">${esc(i.remarks)}</td></tr>`).join('');
     const w = [`Hanya CAPEX belum tutup (WIP + For Closure). Tidak dipaparkan: ${res.other.closed} Closed, ${res.other.cancelled} Cancelled, vote siri C (${res.other.cVotes.join(', ') || 'tiada'}).`];
+    const o = res.other, lst2 = l => l.map(i => esc(`${i.vote} ${i.title} (${i.year}, ${L.fmtRM(i.value)}${i.budgetSrc ? ', ' + i.budgetUsed + ' — ' + i.budgetSrc : ''})`)).join('; ');
+    if (res.budgetedOnly) w.push(`<b>Budgeted sahaja.</b> Unbudgeted dibuang — ${o.unbudgeted.length} CAPEX terbuka, ${L.fmtRM(o.unbudgeted.reduce((a, b) => a + b.value, 0))}: ${lst2(o.unbudgeted)}`);
+    if (o.special.length) w.push(`<b>Special Project</b>${res.budgetedOnly ? ' dibuang' : ''}: ${lst2(o.special)}`);
+    if (o.budgetDiff.length) w.push(`<b>Label bajet berbeza</b> (Control List digunakan): ${o.budgetDiff.map(i => esc(`${i.vote}: Schedule ${i.budget} vs Control List ${i.ctrlBudget}`)).join('; ')}`);
+    if (o.notInList.length) w.push(`<b>Tiada dalam Control List</b> (dikira ikut YEAR dalam Schedule): ${o.notInList.map(i => esc(`${i.vote} ${i.title} (${i.year})`)).join('; ')}`);
+    if (res.withTracker) { const tk = res.items.filter(i => i.tracker); w.push(`<b>Procurement Tracker:</b> ${tk.length} CAPEX ada dalam tracker (${tk.map(i => esc(i.vote)).join(', ') || '-'}); deferred / postponed: ${res.trackerDeferred.map(i => esc(i.vote)).join(', ') || 'tiada'}.`); }
+    else w.push('Upload Project Tracker untuk semak PO / deferral.');
     if (res.excluded.length) w.push(`<b>Tidak dikira</b> (nilai lajur Q negatif): ${res.excluded.map(i => esc(`${i.vote} ${i.title} — ${i.status}, ${L.fmtRM(i.value)}`)).join('; ')}`);
     $('warnings2').innerHTML = `<div class="warn" style="margin-bottom:10px">${w.join('<br>')}</div>`;
     $('detail2').style.display = '';

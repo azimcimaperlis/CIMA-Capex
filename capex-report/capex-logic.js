@@ -366,7 +366,7 @@
     const colX = i => fx + i * cw;
 
     // Waterfall chart
-    const base = 5.55, top = 2.38, totalN = Math.max(1, res.total.count);
+    const base = 5.55, top = 2.38, totalN = Math.max(1, res.stages.reduce((a, s) => a + s.count, 0));
     const unit = (base - top) / totalN;
     line(fx, base, fx + n * cw, base, { color: '7F7F7F', w: 1.5 });
     let cum = 0;
@@ -447,12 +447,27 @@
     const tx = 10.93, tw2 = R - 10.93;
     rect(tx, fy, tw2, fh, { fill: 'EEF2F8', line: '8EA9CF', lineW: 1.25 });
     rect(tx + 0.01, fy + 0.01, tw2 - 0.02, band - 0.01, { fill: COL.band });
-    text(tx, fy, tw2, band, 'Total', { size: 13, bold: true, font: HEAD, color: COL.navy, align: 'center', valign: 'middle' });
-    rect(tx + 0.14, 6.26, tw2 - 0.28, 0.52, { fill: COL.navy, radius: 0.06 });
-    text(tx + 0.14, 6.26, tw2 - 0.28, 0.52, fmtRM(res.total.value), { size: 24, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
-    line(tx + 0.14, 6.89, tx + tw2 - 0.14, 6.89, { color: 'D9E1EC', w: 0.75 });
-    text(tx + 0.14, 6.96, 1.0, 0.24, `${res.total.count} CAPEX`, { size: 10.5, bold: true, color: COL.navy, valign: 'middle' });
-    text(tx + 0.9, 6.96, tw2 - 1.04, 0.24, `AOP ${fmtRM(res.total.aop)}`, { size: 10.5, color: '595959', align: 'right', valign: 'middle' });
+    const TB = meta.totalBox; // optional: { label, countText, rows: [[label, value], ...] } (e.g. other plants)
+    if (TB && TB.rows && TB.rows.length) {
+      const ix = tx + 0.1, iw = tw2 - 0.2;
+      text(tx, fy, tw2, band, TB.label || 'Total', { size: 12, bold: true, font: HEAD, color: COL.navy, align: 'center', valign: 'middle', wrap: false });
+      rect(tx + 0.14, 6.19, tw2 - 0.28, 0.46, { fill: COL.navy, radius: 0.06 });
+      text(tx + 0.14, 6.19, tw2 - 0.28, 0.46, fmtRM(res.total.value), { size: 24, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
+      line(ix, 6.72, ix + iw, 6.72, { color: 'D9E1EC', w: 0.75 });
+      text(ix, 6.75, iw, 0.2, TB.countText || `${res.total.count} CAPEX`, { size: 9, bold: true, color: COL.navy, valign: 'middle', wrap: false });
+      text(ix, 6.75, iw, 0.2, `AOP ${fmtRM(res.total.aop)}`, { size: 8, color: '595959', align: 'right', valign: 'middle', wrap: false });
+      TB.rows.forEach(([l, v], k) => {
+        text(ix, 6.97 + k * 0.155, iw, 0.155, l, { size: 8, color: '595959', valign: 'middle' });
+        text(ix, 6.97 + k * 0.155, iw, 0.155, v, { size: 8, bold: true, color: '404040', align: 'right', valign: 'middle' });
+      });
+    } else {
+      text(tx, fy, tw2, band, 'Total', { size: 13, bold: true, font: HEAD, color: COL.navy, align: 'center', valign: 'middle' });
+      rect(tx + 0.14, 6.26, tw2 - 0.28, 0.52, { fill: COL.navy, radius: 0.06 });
+      text(tx + 0.14, 6.26, tw2 - 0.28, 0.52, fmtRM(res.total.value), { size: 24, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
+      line(tx + 0.14, 6.89, tx + tw2 - 0.14, 6.89, { color: 'D9E1EC', w: 0.75 });
+      text(tx + 0.14, 6.96, 1.0, 0.24, `${res.total.count} CAPEX`, { size: 10.5, bold: true, color: COL.navy, valign: 'middle' });
+      text(tx + 0.9, 6.96, tw2 - 1.04, 0.24, `AOP ${fmtRM(res.total.aop)}`, { size: 10.5, color: '595959', align: 'right', valign: 'middle' });
+    }
 
     P.slice(b0).forEach(p => { ['y', 'y1', 'y2'].forEach(k => { if (typeof p[k] === 'number') p[k] = +(p[k] + BODY_DY).toFixed(4); }); });
 

@@ -254,8 +254,9 @@
   ];
 
   function analyze(control, tracker, opt) {
-    opt = Object.assign({ entity: 'NSCI PS', extraVotes: ['C114'], completed: [] }, opt || {});
+    opt = Object.assign({ entity: 'NSCI PS', extraVotes: ['C114'], completed: [], withUnbudgeted: false }, opt || {});
     const extra = new Set(opt.extraVotes.map(v => cleanVote(v)).filter(Boolean));
+    const withUb = !!opt.withUnbudgeted, isB = c => norm(c.budget) === 'budgeted';
     const completed = new Set(opt.completed);
     const ent = norm(opt.entity);
     const sched = {};
@@ -263,11 +264,12 @@
 
     const items = control
       .filter(c => norm(c.entity) === ent)
-      .filter(c => (norm(c.budget) === 'budgeted' && !c.special) || extra.has(c.vote))
+      .filter(c => ((isB(c) || (withUb && norm(c.budget).startsWith('unbudgeted'))) && !c.special) || extra.has(c.vote))
       .map(c => Object.assign({}, c, {
         value: c.mpAmt || c.aop,
         tokens: tokens(c.title),
         track: [],
+        ub: !isB(c),
       }));
 
     // Map tracker rows to items: same vote first, description match when the vote is wrong/missing.
@@ -293,7 +295,7 @@
     items.forEach(i => {
       const deferred = i.track.some(t => t.deferred);
       const cancelled = norm(i.mpStatus) === 'cancelled';
-      const reclass = norm(i.budget).startsWith('unbudgeted');
+      const reclass = !withUb && norm(i.budget).startsWith('unbudgeted'); // split layout: unbudgeted staged by progress
       const po = i.track.some(t => t.po);
       const s = sched[i.vote];
       i.schedStatus = s ? [s.status, s.details].filter(Boolean).join(' · ') : '';
@@ -311,15 +313,16 @@
       delete i.tokens;
     });
 
+    const sum = (l, f) => l.reduce((a, b) => a + (b[f] || 0), 0);
+    const part = l => ({ count: l.length, value: sum(l, 'value'), aop: sum(l, 'aop'), items: l });
     const stages = STAGES.map(s => {
       const list = items.filter(i => i.stage === s.key);
-      return Object.assign({}, s, { count: list.length, value: list.reduce((a, b) => a + b.value, 0), items: list });
+      return Object.assign({}, s, { count: list.length, value: sum(list, 'value'), items: list, b: part(list.filter(i => !i.ub)), u: part(list.filter(i => i.ub)) });
     });
-    const by = k => stages.find(s => s.key === k);
-    const total = { count: items.length, value: items.reduce((a, b) => a + b.value, 0), aop: items.reduce((a, b) => a + b.aop, 0) };
+    const total = Object.assign(part(items), { b: part(items.filter(i => !i.ub)), u: part(items.filter(i => i.ub)) });
     const poItems = items.filter(i => (i.stage === 'exec' || i.stage === 'done') && i.track.some(t => t.po));
     return { items, stages, total, po: { count: poItems.length, value: poItems.reduce((a, b) => a + b.value, 0) }, unmatched,
-      schedDone: items.filter(i => i.stage === 'done' && i.schedDone), withSchedule: !!(opt.schedule && opt.schedule.length),
+      schedDone: items.filter(i => i.stage === 'done' && i.schedDone), withSchedule: !!(opt.schedule && opt.schedule.length), withUnbudgeted: withUb,
       notInTracker: items.filter(i => !i.track.length) };
   }
 
@@ -477,6 +480,98 @@
     return P;
   }
 
+
+  // D(i) split layout: Budgeted stage boxes (left), Unbudgeted (right), paired waterfall (middle), total strip (bottom).
+  function layoutSplit(res, meta) {
+    meta = Object.assign({ title: 'CAPEX Progress — BK Plant 2026', prepared: 'Prepared for MORPH 8 2026', updated: '' }, meta || {});
+    const P = [], HEAD = 'Segoe UI', R = 12.93;
+    const rect = (x, y, w, h, o) => P.push(Object.assign({ t: 'rect', x, y, w, h }, o));
+    const text = (x, y, w, h, runs, o) => P.push(Object.assign({ t: 'text', x, y, w, h, runs: typeof runs === 'string' ? [{ text: runs }] : runs }, o));
+    const line = (x1, y1, x2, y2, o) => P.push(Object.assign({ t: 'line', x1, y1, x2, y2 }, o));
+    const T = res.total, tb = T.b, tu = T.u, S = k => res.stages.find(s => s.key === k);
+
+    // Title + subtitle
+    text(0.35, 0.2, 12.5, 0.5, meta.title, { size: 28, bold: true, color: COL.navy, valign: 'middle' });
+    text(0.35, 0.74, 12.5, 0.28, [
+      { text: `${T.count} CAPEX worth ` }, { text: fmtRM(T.value), bold: true },
+      { text: ` (${tb.count} budgeted ${fmtRM(tb.value)} · ${tu.count} unbudgeted ${fmtRM(tu.value)}) — ` },
+      { text: `${res.po.count} have PO issued`, bold: true }, { text: ` (${fmtRM(res.po.value)}) and ` },
+      { text: `${S('tender').count} are in Tender`, bold: true }, { text: ` (${fmtRM(S('tender').value)}).` },
+    ], { size: 12.5, color: '262626', valign: 'middle' });
+
+    // Section bar
+    const sy = 1.196;
+    rect(0.35, sy, R - 0.35, 0.34, { fill: COL.navy });
+    rect(0.41, sy + 0.035, 0.27, 0.27, { fill: 'FFFFFF' });
+    text(0.41, sy + 0.035, 0.27, 0.27, '1', { size: 10, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
+    text(0.76, sy, 8, 0.34, 'CAPEX STATUS — CURRENT STAGE (No. of CAPEX)', { size: 12.5, bold: true, color: 'FFFFFF', valign: 'middle', spacing: 1.3 });
+    text(9.2, sy, 3.6, 0.34, meta.prepared, { size: 10, italic: true, color: 'FFFFFF', align: 'right', valign: 'middle' });
+
+    // Stage columns
+    const top = 1.66, colW = 2.85, hh = 0.36, gap = 0.06, by0 = top + hh + 0.06, colBot = 6.48;
+    const bh = (colBot - by0 - gap * 4) / 5;
+    const column = (x, label, sum, head, part) => {
+      rect(x, top, colW, hh, { fill: head });
+      text(x + 0.12, top, 1.5, hh, label, { size: 12, bold: true, color: 'FFFFFF', valign: 'middle', spacing: 1 });
+      text(x + 1.2, top, colW - 1.32, hh, `${sum.count} · ${fmtRM(sum.value)}`, { size: 11.5, bold: true, color: 'FFFFFF', align: 'right', valign: 'middle' });
+      res.stages.forEach((s, i) => {
+        const c = COL[s.key], y = by0 + i * (bh + gap), d = s[part];
+        rect(x, y, colW, bh, { fill: c.fill, line: c.border, lineW: 1 });
+        rect(x, y, 0.09, bh, { fill: c.bar });
+        text(x + 0.2, y + 0.05, 1.65, 0.3, s.name, { size: 13, bold: true, font: HEAD, color: COL.navy, valign: 'middle' });
+        text(x + 0.2, y + 0.36, 1.65, 0.18, s.owner, { size: 8.5, color: '595959', valign: 'middle' });
+        text(x + 0.2, y + 0.56, 1.65, 0.2, s.foot || 'Not proceeding in 2026', { size: 8.5, bold: true, color: c.txt, valign: 'middle' });
+        text(x + 1.7, y + 0.03, colW - 1.8, 0.46, String(d.count), { size: 26, bold: true, font: HEAD, color: c.txt, align: 'right', valign: 'middle' });
+        text(x + 1.4, y + 0.51, colW - 1.5, 0.26, fmtRM(d.value), { size: 12, bold: true, font: HEAD, color: c.txt, align: 'right', valign: 'middle', wrap: false });
+      });
+    };
+    column(0.35, 'BUDGETED', tb, COL.navy, 'b');
+    column(R - colW, 'UNBUDGETED', tu, '5B3A8E', 'u');
+
+    // Paired waterfall (budgeted solid, unbudgeted light)
+    const mx0 = 0.35 + colW + 0.3, mx1 = R - colW - 0.3, cw = (mx1 - mx0) / 5;
+    const base = 6.08, ctop = 2.3, unit = (base - ctop) / Math.max(1, tb.count, tu.count);
+    const bw = cw * 0.33, bg = 0.06;
+    // legend
+    const lgx = mx0 + (mx1 - mx0) / 2 - 1.3;
+    rect(lgx, 1.76, 0.18, 0.16, { fill: 'A6A6A6' });
+    text(lgx + 0.24, 1.7, 1.0, 0.28, 'Budgeted', { size: 10, color: COL.text, valign: 'middle' });
+    rect(lgx + 1.3, 1.76, 0.18, 0.16, { fill: 'F2F2F2', line: 'A6A6A6', lineW: 1.25 });
+    text(lgx + 1.54, 1.7, 1.1, 0.28, 'Unbudgeted', { size: 10, color: COL.text, valign: 'middle' });
+    line(mx0, base, mx1, base, { color: '7F7F7F', w: 1.5 });
+    const cum = { b: 0, u: 0 }, prevTop = {};
+    res.stages.forEach((s, i) => {
+      const c = COL[s.key], cx = mx0 + i * cw + cw / 2;
+      [['b', cx - bg / 2 - bw], ['u', cx + bg / 2]].forEach(([k, x]) => {
+        const n = s[k].count, y0 = base - cum[k] * unit, y1 = base - (cum[k] + n) * unit;
+        if (prevTop[k]) line(prevTop[k].x, prevTop[k].y, x, y0, { color: 'A6A6A6', w: 1, dash: true });
+        if (n > 0) rect(x, y1, bw, y0 - y1, k === 'b' ? { fill: c.bar } : { fill: c.fill, line: c.bar, lineW: 1.25 });
+        text(x - 0.15, y1 - 0.27, bw + 0.3, 0.25, String(n), { size: k === 'b' ? 13 : 11, bold: true, font: HEAD, color: k === 'b' ? c.chip : c.txt, align: 'center', valign: 'bottom' });
+        prevTop[k] = { x: x + bw, y: y1 };
+        cum[k] += n;
+      });
+      text(mx0 + i * cw, base + 0.06, cw, 0.26, s.name, { size: 10.5, bold: true, font: HEAD, color: COL.navy, align: 'center', valign: 'middle', wrap: false });
+    });
+
+    // Total strip
+    const ty = 6.62, th = 0.58;
+    rect(0.35, ty, R - 0.35, th, { fill: 'EEF2F8', line: '8EA9CF', lineW: 1.25 });
+    text(0.55, ty, 1.0, th, 'Total', { size: 14, bold: true, font: HEAD, color: COL.navy, valign: 'middle' });
+    text(1.5, ty, 6.55, th, [
+      { text: 'Budgeted ', size: 11, bold: false }, { text: fmtRM(tb.value), size: 16, bold: true }, { text: ` (${tb.count})`, size: 11, bold: false },
+      { text: '     +     ', size: 13, bold: false },
+      { text: 'Unbudgeted ', size: 11, bold: false }, { text: fmtRM(tu.value), size: 16, bold: true }, { text: ` (${tu.count})`, size: 11, bold: false },
+      { text: '     =', size: 13, bold: false },
+    ], { size: 11, color: COL.navy, align: 'right', valign: 'middle' });
+    rect(8.25, ty + 0.08, 2.55, th - 0.16, { fill: COL.navy, radius: 0.06 });
+    text(8.25, ty + 0.08, 2.55, th - 0.16, [{ text: fmtRM(T.value), size: 20, bold: true }, { text: `  ·  ${T.count} CAPEX`, size: 11, bold: false }], { size: 11, color: 'FFFFFF', align: 'center', valign: 'middle', wrap: false });
+    text(10.9, ty, R - 10.9 - 0.15, th, `AOP ${fmtRM(T.aop)}`, { size: 11, color: '595959', align: 'right', valign: 'middle' });
+
+    // Footer
+    text(0.89, 7.31, 9, 0.17, [{ text: 'Data sources: ', bold: true }, { text: meta.sources || ('Finance CAPEX Controllist · Procurement CAPEX Tracking' + (res.withSchedule ? ' · Finance CAPEX Schedule' : '')) }], { size: 8, color: '7F7F7F', valign: 'middle' });
+    text(9.4, 7.31, R - 9.4, 0.17, meta.updated ? [{ text: 'Last updated: ', bold: true }, { text: meta.updated }] : '', { size: 8, color: '7F7F7F', align: 'right', valign: 'middle' });
+    return P;
+  }
 
   // ---------- Capex Schedule (MASTER 2026): CAPEX 2025 & before ----------
   // Previous-year schedule sheets, e.g. "A005-14-1 PS 2025".
@@ -1008,5 +1103,5 @@
     return slide;
   }
 
-  return { parseWorkbook, parseControl, parseControlPrior, parseEntityList, fyOf, isEntitySheet, parseTracker, parseSchedule, analyze, analyzeLegacy, analyzeMovement, layout, layoutLegacy, layoutMovement, toPptx, fmtRM, STAGES, LSTAT, MSTAT, COL };
+  return { parseWorkbook, parseControl, parseControlPrior, parseEntityList, fyOf, isEntitySheet, parseTracker, parseSchedule, analyze, analyzeLegacy, analyzeMovement, layout, layoutSplit, layoutLegacy, layoutMovement, toPptx, fmtRM, STAGES, LSTAT, MSTAT, COL };
 });

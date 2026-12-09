@@ -26,7 +26,7 @@
   .file { display:flex; gap:8px; align-items:center; }
   .ok { color:#2E7D32; font-weight:700; } .no { color:#B02020; font-weight:700; }
   label.f { display:grid; gap:4px; font-size:12px; color:var(--muted); margin-bottom:10px; }
-  label.f input { width:100%; font: inherit; font-size:14px; padding:7px 9px; border:1px solid var(--line); border-radius:6px; color:#222; }
+  label.f input, label.f select { width:100%; font: inherit; font-size:14px; padding:7px 9px; border:1px solid var(--line); border-radius:6px; color:#222; }
   .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
   button { font:inherit; font-size:14px; padding:10px 18px; border-radius:8px; border:0; background:var(--navy); color:#fff; cursor:pointer; font-weight:700; }
   button:disabled { opacity:.4; cursor:default; }
@@ -88,6 +88,7 @@
       <label class="f">Prepared for (semua slaid)<input id="optPrepared"></label>
       <div class="row">
         <label class="f" style="flex:1">Tajuk slaid D(i)<input id="optTitle"></label>
+        <label class="f" style="width:250px">Layout D(i)<select id="optD1"><option value="split">Budgeted | Waterfall | Unbudgeted</option><option value="classic">Klasik (budgeted sahaja)</option></select></label>
         <label class="f" style="width:150px">Last updated<input id="optUpdated"></label>
       </div>
       <div class="row">
@@ -168,7 +169,7 @@
         <tr><th>Peringkat</th><th>Syarat</th></tr>
         <tr><td>Business Case — Deferred</td><td>Baris tracker berada dalam seksyen DIFFER/POSTPONE</td></tr>
         <tr><td>Business Case — Cancelled</td><td>MP status = <code>Cancelled</code></td></tr>
-        <tr><td>Business Case — Reclassified</td><td>Budgeted/Unbudgeted bermula dengan <code>Unbudgeted</code> (cth. C114)</td></tr>
+        <tr><td>Business Case — Reclassified</td><td>Layout klasik sahaja: Budgeted/Unbudgeted bermula dengan <code>Unbudgeted</code> (cth. C114). Dalam layout <b>Budgeted | Waterfall | Unbudgeted</b>, semua CAPEX Unbudgeted (bukan Special Project) dimasukkan dan diletak ikut peringkat sebenar dalam kolum kanan.</td></tr>
         <tr><td>MP</td><td>MP status bukan <code>Approved</code></td></tr>
         <tr><td>Execution</td><td>Mana-mana baris tracker untuk vote itu ada <code>PO</code> = ✓</td></tr>
         <tr><td>Completed</td><td>STATUS CAPEX dalam Capex Schedule (MASTER) = <code>For Closure</code> atau <code>Closed</code> (walaupun tiada dalam tracker), atau ditanda manual (checkbox)</td></tr>
@@ -242,7 +243,7 @@
     control: null, controlPrior: null, controls: {}, tracker: null, schedule: null, schedulePrev: [], res: null, res2: null, res3: null, filter: 'all', filter2: 'all', filter3: 'all', tab: 1,
     opt: Object.assign({
       title: 'CAPEX Progress — BK Plant 2026', title2: 'CAPEX 2025 & Before — BK Plant', title3: 'CAPEX Movement by Year — BK Plant', prepared: 'Prepared for MORPH 8 2026', entity: 'NSCI PS',
-      extra: 'C114', completed: [], short: 'C089=X-Ray Machine (WDXRF); C109=Particle Size Analyzer; C114=Transfer Tower 127 (CM)',
+      extra: 'C114', completed: [], d1: 'split', short: 'C089=X-Ray Machine (WDXRF); C109=Particle Size Analyzer; C114=Transfer Tower 127 (CM)',
     }, saved),
   };
   // Old saved defaults → template (Perlis, MORPH 8) defaults
@@ -253,7 +254,7 @@
   const save = () => { const o = Object.assign({}, state.opt); delete o.updated; delete o.asAt; localStorage.setItem(LS, JSON.stringify(o)); };
 
   // --- settings inputs
-  [['optTitle', 'title'], ['optTitle2', 'title2'], ['optTitle3', 'title3'], ['optPrepared', 'prepared'], ['optUpdated', 'updated'], ['optAsAt', 'asAt'], ['optEntity', 'entity'], ['optExtra', 'extra'], ['optShort', 'short']].forEach(([id, k]) => {
+  [['optTitle', 'title'], ['optTitle2', 'title2'], ['optTitle3', 'title3'], ['optPrepared', 'prepared'], ['optUpdated', 'updated'], ['optAsAt', 'asAt'], ['optEntity', 'entity'], ['optExtra', 'extra'], ['optShort', 'short'], ['optD1', 'd1']].forEach(([id, k]) => {
     const el = $(id); el.value = state.opt[k];
     el.addEventListener('input', () => { state.opt[k] = el.value; save(); run(); });
   });
@@ -307,7 +308,7 @@
     state.res = null; state.res2 = null; state.res3 = null;
     if (state.control && state.tracker) {
       const res = L.analyze(state.control, state.tracker, {
-        entity: state.opt.entity, extraVotes: state.opt.extra.split(/[,\s]+/).filter(Boolean), completed: state.opt.completed, schedule: state.schedule,
+        entity: state.opt.entity, extraVotes: state.opt.extra.split(/[,\s]+/).filter(Boolean), completed: state.opt.completed, schedule: state.schedule, withUnbudgeted: state.opt.d1 === 'split',
       });
       if (res.items.length) state.res = res; else showErr(`Tiada CAPEX dijumpai untuk entity "${state.opt.entity}".`);
     }
@@ -320,7 +321,7 @@
     if (state.tab !== 1 && !state.res2 && state.res) state.tab = 1;
     [1, 2, 3].forEach(n => { $('tab' + n).className = state.tab === n ? 'on' : ''; });
     ['detail', 'detail2', 'detail3'].forEach(id => { $(id).style.display = 'none'; });
-    if (state.tab === 1 && state.res) { renderSlide(L.layout(state.res, meta())); renderTable(state.res); }
+    if (state.tab === 1 && state.res) { renderSlide(lay1(state.res)); renderTable(state.res); }
     else if (state.tab === 2 && state.res2) { renderSlide(L.layoutLegacy(state.res2, meta2())); renderTable2(state.res2); }
     else if (state.tab === 3 && state.res3) { renderSlide(L.layoutMovement(state.res3, meta3())); renderTable3(state.res3); }
     else { $('stage').innerHTML = ''; $('emptyMsg').style.display = ''; $('emptyMsg').textContent = state.tab === 1 ? 'Upload Capex Control List + Project Tracker untuk slaid D(i).' : `Upload NSCIPS Capex Schedule untuk slaid D(${state.tab === 2 ? 'ii' : 'iii'}).`; }
@@ -331,6 +332,7 @@
   [1, 2, 3].forEach(n => { $('tab' + n).onclick = () => { state.tab = n; run(); }; });
   const shortNames = () => Object.fromEntries(String(state.opt.short || '').split(';').map(x => x.split('=')).filter(x => x.length > 1 && x[0].trim()).map(x => [x[0].trim().toUpperCase(), x.slice(1).join('=').trim()]));
   const meta = () => ({ title: state.opt.title, prepared: state.opt.prepared, updated: state.opt.updated, shortNames: shortNames() });
+  const lay1 = r => (r.withUnbudgeted ? L.layoutSplit(r, meta()) : L.layout(r, meta()));
   const meta2 = () => ({ title: state.opt.title2, prepared: state.opt.prepared, updated: state.opt.asAt });
   const meta3 = () => ({ title: state.opt.title3, prepared: state.opt.prepared, updated: state.opt.asAt, entity: state.opt.entity });
 
@@ -401,7 +403,7 @@
     $('tbody').innerHTML = rows.map(i => {
       const canDone = i.stage === 'exec' || i.stage === 'done';
       return `<tr><td><b>${esc(i.vote)}</b></td><td>${esc(i.title)}${i.tag ? `<br><span class="muted">${esc(i.tag)}</span>` : ''}</td><td>${esc(i.dept)}</td>
-        <td class="r">${L.fmtRM(i.value)}</td><td>${chip(stageOf(i.stage))}</td><td class="muted">${esc(i.status)}</td>
+        <td class="r">${L.fmtRM(i.value)}</td><td>${chip(stageOf(i.stage))}${i.ub ? '<br><span class="muted">Unbudgeted</span>' : ''}</td><td class="muted">${esc(i.status)}</td>
         <td>${i.schedDone && i.stage === 'done' ? '<input type="checkbox" checked disabled title="Ikut Capex Schedule">' : canDone ? `<input type="checkbox" data-v="${esc(i.vote)}" ${i.stage === 'done' ? 'checked' : ''}>` : ''}</td></tr>`;
     }).join('');
     $('tbody').querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = () => {
@@ -506,7 +508,7 @@
     if (!state.res && !state.res2) return;
     const pptx = new PptxGenJS();
     pptx.layout = 'LAYOUT_WIDE';
-    if (state.res) L.toPptx(pptx, L.layout(state.res, meta()), meta());
+    if (state.res) L.toPptx(pptx, lay1(state.res), meta());
     if (state.res2) L.toPptx(pptx, L.layoutLegacy(state.res2, meta2()), meta2());
     if (state.res3) L.toPptx(pptx, L.layoutMovement(state.res3, meta3()), meta3());
     const d = state.opt.updated.replace(/\//g, '-');

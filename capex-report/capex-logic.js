@@ -325,136 +325,137 @@
 
   // ---------- layout (inches) ----------
   const COL = {
-    navy: '1F3864', text: '333333', grey: '7F7F7F', line: 'BFBFBF',
-    bc: { bar: 'ADB9CA', fill: 'EEF2F7', txt: '5B6B80', border: 'C5CEDB' },
-    mp: { bar: 'E57373', fill: 'FDECEC', txt: 'D93B3B', border: 'F2B8B8' },
-    tender: { bar: 'F5C26B', fill: 'FEF5E4', txt: 'B7791F', border: 'F3D59A' },
-    exec: { bar: '6FA8DC', fill: 'E8F1FB', txt: '2F6EB5', border: 'A9C8EA' },
-    done: { bar: '6CC070', fill: 'EAF6EA', txt: '2E7D32', border: 'A8D8AA' },
+    navy: '1F3864', text: '333333', grey: '7F7F7F', line: 'BFBFBF', band: 'DCE6F2',
+    bc: { bar: 'A9B4C2', fill: 'F1F4F8', txt: '595959', border: 'A9B4C2', chip: '262626' },
+    mp: { bar: 'E88080', fill: 'FDECEC', txt: 'C62828', border: 'E88080', chip: '7F1D1D' },
+    tender: { bar: 'F5C26B', fill: 'FFF6E5', txt: 'B26A00', border: 'F5C26B', chip: '6B4200' },
+    exec: { bar: '6FA8DC', fill: 'EAF2FB', txt: '1F5FA8', border: '6FA8DC', chip: '0D3C7A' },
+    done: { bar: '7CC47F', fill: 'E8F5E9', txt: '2E7D32', border: '7CC47F', chip: '1B5E20' },
     tag: { deferred: ['E0B300', 'FFF4C2', '7A6000'], cancelled: ['E05050', 'FDE2E2', 'B02020'], reclass: ['8E6CC0', 'EEE7F8', '5B3A8E'] },
   };
 
   function layout(res, meta) {
-    meta = Object.assign({ title: 'D(i). CAPEX Progress — BK Plant 2026', prepared: 'Prepared for MORPH', updated: '' }, meta || {});
-    const P = [];
+    meta = Object.assign({ title: 'D(i). CAPEX Progress — BK Plant 2026', prepared: 'Prepared for MORPH', updated: '', shortNames: {} }, meta || {});
+    const P = [], HEAD = 'Segoe UI';
     const rect = (x, y, w, h, o) => P.push(Object.assign({ t: 'rect', x, y, w, h }, o));
     const text = (x, y, w, h, runs, o) => P.push(Object.assign({ t: 'text', x, y, w, h, runs: typeof runs === 'string' ? [{ text: runs }] : runs }, o));
     const line = (x1, y1, x2, y2, o) => P.push(Object.assign({ t: 'line', x1, y1, x2, y2 }, o));
     const poly = (x, y, w, h, pts, o) => P.push(Object.assign({ t: 'poly', x, y, w, h, pts }, o));
     const S = k => res.stages.find(s => s.key === k);
+    const R = 12.93; // right edge
 
     // Title + subtitle
-    text(0.4, 0.22, 12.5, 0.55, meta.title, { size: 26, bold: true, color: COL.navy });
-    text(0.4, 0.78, 12.5, 0.3, [
+    text(0.35, 0.2, 12.5, 0.5, meta.title, { size: 28, bold: true, color: COL.navy, valign: 'middle' });
+    text(0.35, 0.74, 12.5, 0.28, [
       { text: `${res.total.count} budgeted CAPEX worth ` }, { text: fmtRM(res.total.value), bold: true },
-      { text: ' — ' }, { text: `${res.po.count} have PO Issued`, bold: true }, { text: ` (${fmtRM(res.po.value)}) and ` },
+      { text: ' — ' }, { text: `${res.po.count} have PO issued`, bold: true }, { text: ` (${fmtRM(res.po.value)}) and ` },
       { text: `${S('tender').count} are in Tender`, bold: true }, { text: ` (${fmtRM(S('tender').value)}).` },
-    ], { size: 11, color: COL.text });
+    ], { size: 12.5, color: '262626', valign: 'middle' });
 
     // Section bar
-    rect(0.4, 1.2, 12.53, 0.36, { fill: COL.navy });
-    rect(0.48, 1.25, 0.26, 0.26, { fill: 'FFFFFF' });
-    text(0.48, 1.25, 0.26, 0.26, '1', { size: 10, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
-    text(0.85, 1.2, 8, 0.36, 'CAPEX STATUS — CURRENT STAGE (No. of CAPEX)', { size: 12, bold: true, color: 'FFFFFF', valign: 'middle' });
-    text(9.4, 1.2, 3.45, 0.36, meta.prepared, { size: 9, italic: true, color: 'FFFFFF', align: 'right', valign: 'middle' });
+    rect(0.35, 1.32, R - 0.35, 0.34, { fill: COL.navy });
+    rect(0.41, 1.355, 0.27, 0.27, { fill: 'FFFFFF' });
+    text(0.41, 1.355, 0.27, 0.27, '1', { size: 10, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
+    text(0.76, 1.32, 8, 0.34, 'CAPEX STATUS — CURRENT STAGE (No. of CAPEX)', { size: 12.5, bold: true, color: 'FFFFFF', valign: 'middle', spacing: 1.3 });
+    text(9.2, 1.32, 3.6, 0.34, meta.prepared, { size: 10, italic: true, color: 'FFFFFF', align: 'right', valign: 'middle' });
 
-    // Funnel geometry (shared with chart columns)
-    const fx = 0.95, fw = 9.6, n = 5, gap = 0.04, cw = (fw - gap * (n - 1)) / n, tip = 0.16;
-    const fy = 5.42, fh = 1.44;
-    const colX = i => fx + i * (cw + gap);
+    // Stage columns (shared by chart and stage boxes)
+    const n = 5, fx = 0.89, cw = 1.93, tip = 0.12;
+    const colX = i => fx + i * cw;
 
     // Waterfall chart
-    const base = 5.24, top = 1.95, totalN = Math.max(1, res.total.count);
+    const base = 5.55, top = 2.38, totalN = Math.max(1, res.total.count);
     const unit = (base - top) / totalN;
-    line(1.0, base, 10.55, base, { color: '7F7F7F', w: 1.5 });
+    line(fx, base, fx + n * cw, base, { color: '7F7F7F', w: 1.5 });
     let cum = 0;
     const labels = [];
     res.stages.forEach((s, i) => {
       const c = COL[s.key];
-      const bw = cw * 0.62, bx = colX(i) + (cw - bw) / 2;
+      const bw = cw * 0.575, bx = colX(i) + (cw - bw) / 2;
       const y0 = base - cum * unit, y1 = base - (cum + s.count) * unit;
-      if (s.count > 0) rect(bx, Math.min(y1, y0 - 0.04), bw, Math.max(y0 - y1, 0.04), { fill: c.bar });
-      else line(bx + bw * 0.15, y0, bx + bw * 0.85, y0, { color: c.bar, w: 1.5, dash: true });
-      // connector to next column
+      if (s.count > 0) rect(bx, y1, bw, y0 - y1, { fill: c.bar });
       if (i < n - 1) line(bx + bw, y1, colX(i + 1) + (cw - bw) / 2, y1, { color: 'A6A6A6', w: 1, dash: true });
-      labels.push({ s, y: y1, barX: bx + bw / 2, barTop: y1 });
+      labels.push({ s, y: y1, barX: bx + bw / 2 });
       cum += s.count;
     });
-    // Label chips on the left axis; keep apart, preserve order (top = last stage)
-    const chipH = 0.3, minGap = 0.36;
+    // Count chips on the left; keep apart, preserve order (top = last stage)
+    const chipH = 0.3, minGap = 0.35;
     const sorted = labels.slice().sort((a, b) => b.y - a.y); // bottom first
     let prev = Infinity;
     sorted.forEach(l => { l.cy = Math.min(l.y, prev - minGap); prev = l.cy; });
-    if (sorted.length && sorted[sorted.length - 1].cy < top - 0.1) {
-      const shift = top - 0.1 - sorted[sorted.length - 1].cy; sorted.forEach(l => { l.cy += shift; });
+    if (sorted.length && sorted[sorted.length - 1].cy < 1.92) {
+      const shift = 1.92 - sorted[sorted.length - 1].cy; sorted.forEach(l => { l.cy += shift; });
     }
     sorted.forEach(l => {
       const c = COL[l.s.key];
-      line(0.92, l.cy, l.barX, l.cy, { color: c.bar, w: 0.75, dash: true, faint: true });
-      if (Math.abs(l.cy - l.barTop) > 0.01) line(l.barX, l.cy, l.barX, l.barTop, { color: c.bar, w: 0.75, faint: true });
-      rect(0.4, l.cy - chipH / 2, 0.52, chipH, { fill: c.bar, radius: 0.06 });
-      text(0.4, l.cy - chipH / 2, 0.52, chipH, String(l.s.count), { size: 13, bold: true, color: l.s.key === 'bc' ? '333333' : (l.s.key === 'tender' ? '5A3E00' : 'FFFFFF'), align: 'center', valign: 'middle' });
+      line(0.84, l.cy, l.barX, l.cy, { color: c.bar, w: 1, dot: true });
+      if (Math.abs(l.cy - l.y) > 0.01) line(l.barX, l.cy, l.barX, l.y, { color: c.bar, w: 1, dot: true });
+      rect(0.3, l.cy - chipH / 2, 0.54, chipH, { fill: c.bar, radius: 0.06 });
+      text(0.3, l.cy - chipH / 2, 0.54, chipH, String(l.s.count), { size: 12, bold: true, font: HEAD, color: c.chip, align: 'center', valign: 'middle' });
     });
 
     // Business case side panel
     const bc = S('bc');
-    const px = 10.75, pw = 2.18, py = 1.72, ph = base - 1.72;
-    rect(px, py, pw, ph, { fill: 'FFFFFF', line: 'C9D3E0', lineW: 0.75 });
+    const px = 10.94, pw = R - 10.94, py = 1.97, ph = base - py;
+    rect(px, py, pw, ph, { fill: 'FFFFFF', line: 'C9D5E8', lineW: 0.75 });
     rect(px, py, pw, 0.5, { fill: COL.navy });
-    text(px + 0.12, py + 0.03, pw - 0.24, 0.25, `BUSINESS CASE (${bc.count})`, { size: 11, bold: true, color: 'FFFFFF', valign: 'middle' });
-    text(px + 0.12, py + 0.27, pw - 0.24, 0.2, 'Not proceeding in 2026', { size: 8.5, color: 'D9E1F2', valign: 'middle' });
-    const itemH = Math.min(1.0, (ph - 0.62) / Math.max(1, bc.items.length));
+    text(px + 0.12, py + 0.05, pw - 0.24, 0.22, `BUSINESS CASE (${bc.count})`, { size: 9.5, bold: true, color: 'FFFFFF', valign: 'middle' });
+    text(px + 0.12, py + 0.26, pw - 0.24, 0.2, 'Not proceeding in 2026', { size: 8, color: 'D9E1F2', valign: 'middle' });
+    const pitch = Math.min(0.98, (ph - 0.72) / Math.max(1, bc.items.length));
     bc.items.forEach((it, k) => {
-      const iy = py + 0.6 + k * itemH;
+      const iy = py + 0.67 + k * pitch;
       const tc = COL.tag[it.tagType] || COL.tag.reclass;
-      rect(px + 0.08, iy + 0.05, 0.045, itemH - 0.16, { fill: tc[0] });
-      text(px + 0.2, iy + 0.03, 0.9, 0.24, it.vote, { size: 10.5, bold: true, color: '2F5597', valign: 'middle' });
-      text(px + 1.0, iy + 0.03, pw - 1.1, 0.24, fmtRM(it.value), { size: 10.5, bold: true, color: COL.navy, align: 'right', valign: 'middle' });
-      const ttl = it.title.length > 66 ? it.title.slice(0, 64).replace(/\s+\S*$/, '') + '…' : it.title;
-      text(px + 0.2, iy + 0.28, pw - 0.3, 0.32, ttl, { size: 8, color: COL.text, valign: 'top' });
-      const tw = Math.min(pw - 0.32, 0.26 + it.tag.length * 0.062);
-      rect(px + 0.2, iy + 0.63, tw, 0.22, { fill: tc[1], radius: 0.1 });
-      text(px + 0.2, iy + 0.63, tw, 0.22, it.tag, { size: 8, color: tc[2], align: 'center', valign: 'middle' });
-      if (k < bc.items.length - 1) line(px + 0.12, iy + itemH - 0.04, px + pw - 0.12, iy + itemH - 0.04, { color: 'E3E7ED', w: 0.75 });
+      rect(px + 0.11, iy + 0.01, 0.045, 0.72, { fill: tc[0] });
+      text(px + 0.21, iy, 0.9, 0.22, it.vote, { size: 10, bold: true, color: COL.navy, valign: 'middle' });
+      text(px + 0.95, iy, pw - 1.07, 0.22, fmtRM(it.value), { size: 10, bold: true, color: '262626', align: 'right', valign: 'middle' });
+      const nm = (meta.shortNames || {})[it.vote] || it.title;
+      text(px + 0.21, iy + 0.26, pw - 0.3, 0.2, nm.length > 34 ? nm.slice(0, 33).replace(/\s+\S*$/, '') + '…' : nm, { size: 9, color: '262626', valign: 'middle' });
+      const tw = Math.min(pw - 0.3, 0.2 + it.tag.length * 0.062);
+      rect(px + 0.21, iy + 0.5, tw, 0.22, { fill: tc[1], radius: 0.11 });
+      text(px + 0.21, iy + 0.5, tw, 0.22, it.tag, { size: 8.5, bold: true, color: tc[2], align: 'center', valign: 'middle' });
+      if (k < bc.items.length - 1) line(px + 0.11, iy + 0.88, px + pw - 0.11, iy + 0.88, { color: 'E3E7ED', w: 0.75 });
     });
 
-    // Funnel stage boxes
+    // Stage boxes (chevrons with a header band)
+    const fy = 5.82, fh = 1.49, band = 0.31, bt = tip * band / (fh / 2);
     res.stages.forEach((s, i) => {
       const c = COL[s.key], x = colX(i);
-      const pts = i === 0
-        ? [[0, 0], [cw - tip, 0], [cw, fh / 2], [cw - tip, fh], [0, fh]]
-        : [[0, 0], [cw - tip, 0], [cw, fh / 2], [cw - tip, fh], [0, fh], [tip, fh / 2]];
-      poly(x, fy, cw, fh, pts, { fill: c.fill, line: c.border, lineW: 0.75 });
-      const cx = x + (i === 0 ? 0 : tip * 0.5), cW = cw - tip * (i === 0 ? 0.6 : 1.1);
-      text(cx, fy + 0.04, cW, 0.32, s.name, { size: 15, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
-      const pillW = Math.min(cW - 0.12, 1.45), pillX = cx + (cW - pillW) / 2;
-      rect(pillX, fy + 0.39, pillW, 0.21, { fill: 'FFFFFF', line: c.border, lineW: 0.75, radius: 0.1 });
-      text(pillX, fy + 0.39, pillW, 0.21, s.owner, { size: 8, color: COL.navy, align: 'center', valign: 'middle' });
-      const mid = cx + cW * 0.37;
-      text(cx, fy + 0.64, mid - cx, 0.4, String(s.count), { size: 26, bold: true, color: c.txt, align: 'center', valign: 'middle' });
-      text(cx, fy + 1.03, mid - cx, 0.15, 'CAPEX', { size: 7, color: '595959', align: 'center', valign: 'middle' });
-      line(mid, fy + 0.68, mid, fy + 1.15, { color: c.border, w: 0.75 });
-      text(mid, fy + 0.66, cx + cW - mid, 0.36, fmtRM(s.value), { size: 14, bold: true, color: c.txt, align: 'center', valign: 'middle' });
-      text(mid, fy + 1.03, cx + cW - mid, 0.15, 'VALUE', { size: 7, color: '595959', align: 'center', valign: 'middle' });
+      const shape = [[0, 0], [cw, 0], [cw + tip, fh / 2], [cw, fh], [0, fh]].concat(i ? [[tip, fh / 2]] : []);
+      poly(x, fy, cw + tip, fh, shape, { fill: c.fill });
+      poly(x, fy, cw + tip, band, [[0, 0], [cw, 0], [cw + bt, band], [i ? bt : 0, band]], { fill: COL.band });
+      poly(x, fy, cw + tip, fh, shape, { line: c.border, lineW: 1.25 });
+      const L = x + (i ? tip : 0) + 0.05, Rr = x + cw + 0.05, cx = (L + Rr) / 2, div = L + 0.79;
+      text(L, fy, Rr - L, band, s.name, { size: 13, bold: true, font: HEAD, color: COL.navy, align: 'center', valign: 'middle' });
+      rect(cx - 0.685, 6.19, 1.37, 0.21, { fill: 'FFFFFF', line: c.border, lineW: 0.75, radius: 0.105 });
+      text(cx - 0.685, 6.19, 1.37, 0.21, s.owner, { size: 8.5, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
+      text(L, 6.44, div - L, 0.42, String(s.count), { size: 24, bold: true, font: HEAD, color: c.txt, align: 'center', valign: 'middle' });
+      text(L, 6.85, div - L, 0.12, 'CAPEX', { size: 7, font: HEAD, color: '595959', align: 'center', valign: 'middle', spacing: 1 });
+      line(div, 6.49, div, 6.9, { color: c.border, w: 0.75 });
+      text(div, 6.5, Rr - div, 0.34, fmtRM(s.value), { size: 14, bold: true, font: HEAD, color: c.txt, align: 'center', valign: 'middle' });
+      text(div, 6.82, Rr - div, 0.12, 'VALUE', { size: 7, font: HEAD, color: '595959', align: 'center', valign: 'middle', spacing: 1 });
       const foot = s.key === 'bc' ? s.items.map(it => it.vote).join(' · ') : s.foot;
-      text(cx, fy + 1.2, cW, 0.2, foot || '', { size: 8, bold: s.key !== 'bc', color: s.key === 'bc' ? '404040' : c.txt, align: 'center', valign: 'middle' });
-      // connector circle
-      if (i < n - 1) P.push({ t: 'ellipse', x: x + cw - tip / 2 - 0.08 + 0.02, y: fy + fh / 2 - 0.09, w: 0.16, h: 0.18, fill: 'FFFFFF', line: COL[res.stages[i + 1].key].bar, lineW: 1.25 });
+      text(L - 0.05, 7.04, Rr - L + 0.05, 0.2, foot || '', { size: 8.5, bold: true, color: s.key === 'bc' ? '404040' : c.txt, align: 'center', valign: 'middle' });
+    });
+    // connector circles at the next box's notch, in this stage's colour
+    res.stages.forEach((s, i) => {
+      if (i < n - 1) P.push({ t: 'ellipse', x: colX(i + 1) + tip, y: 6.4, w: 0.18, h: 0.2, fill: 'FFFFFF', line: COL[s.key].border, lineW: 2 });
     });
 
     // Total box
-    const tx = 10.75, tw2 = 2.18;
-    rect(tx, fy, tw2, fh, { fill: 'EAF0F8', line: '9DB3D3', lineW: 0.75 });
-    text(tx, fy + 0.04, tw2, 0.32, 'Total', { size: 15, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
-    rect(tx + 0.12, fy + 0.4, tw2 - 0.24, 0.52, { fill: COL.navy, radius: 0.06 });
-    text(tx + 0.12, fy + 0.4, tw2 - 0.24, 0.52, fmtRM(res.total.value), { size: 24, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
-    line(tx + 0.12, fy + 1.04, tx + tw2 - 0.12, fy + 1.04, { color: 'C9D3E0', w: 0.75 });
-    text(tx + 0.12, fy + 1.1, 1.0, 0.26, `${res.total.count} CAPEX`, { size: 10, bold: true, color: COL.navy, valign: 'middle' });
-    text(tx + 0.9, fy + 1.1, tw2 - 1.02, 0.26, `AOP ${fmtRM(res.total.aop)}`, { size: 9, color: '595959', align: 'right', valign: 'middle' });
+    const tx = 10.93, tw2 = R - 10.93;
+    rect(tx, fy, tw2, fh, { fill: 'EEF2F8', line: '8EA9CF', lineW: 1.25 });
+    rect(tx + 0.01, fy + 0.01, tw2 - 0.02, band - 0.01, { fill: COL.band });
+    text(tx, fy, tw2, band, 'Total', { size: 13, bold: true, font: HEAD, color: COL.navy, align: 'center', valign: 'middle' });
+    rect(tx + 0.14, 6.26, tw2 - 0.28, 0.52, { fill: COL.navy, radius: 0.06 });
+    const tv = fmtRM(res.total.value).match(/^(.*?)([mk]?)$/);
+    text(tx + 0.14, 6.26, tw2 - 0.28, 0.52, [{ text: tv[1] }, { text: tv[2], size: 15 }], { size: 24, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
+    line(tx + 0.14, 6.89, tx + tw2 - 0.14, 6.89, { color: 'D9E1EC', w: 0.75 });
+    text(tx + 0.14, 6.96, 1.0, 0.24, `${res.total.count} CAPEX`, { size: 9.5, bold: true, color: COL.navy, valign: 'middle' });
+    text(tx + 0.9, 6.96, tw2 - 1.04, 0.24, `AOP ${fmtRM(res.total.aop)}`, { size: 8, color: '595959', align: 'right', valign: 'middle' });
 
     // Footer
-    text(1.0, 7.0, 8.4, 0.2, 'Data sources: Finance CAPEX Controllist · Procurement CAPEX Tracking' + (res.withSchedule ? ' · Finance CAPEX Schedule (Completed = For Closure / Closed)' : ''), { size: 7, color: COL.grey });
-    text(9.4, 7.0, 3.53, 0.2, meta.updated ? `Last updated: ${meta.updated}` : '', { size: 7, color: COL.grey, align: 'right' });
+    text(fx, 7.31, 9, 0.17, [{ text: 'Data sources: ', bold: true }, { text: 'Finance CAPEX Controllist · Procurement CAPEX Tracking' + (res.withSchedule ? ' · Finance CAPEX Schedule' : '') }], { size: 8, color: '7F7F7F', valign: 'middle' });
+    text(9.4, 7.31, R - 9.4, 0.17, meta.updated ? [{ text: 'Last updated: ', bold: true }, { text: meta.updated }] : '', { size: 8, color: '7F7F7F', align: 'right', valign: 'middle' });
     return P;
   }
 
@@ -973,16 +974,16 @@
         slide.addShape(pptx.ShapeType.ellipse, { x: p.x, y: p.y, w: p.w, h: p.h, fill: { color: p.fill }, line: { color: p.line, width: p.lineW } });
       } else if (p.t === 'poly') {
         const points = p.pts.map((pt, i) => ({ x: pt[0], y: pt[1], moveTo: i === 0 })).concat([{ close: true }]);
-        slide.addShape(pptx.ShapeType.custGeom, { x: p.x, y: p.y, w: p.w, h: p.h, points, fill: { color: p.fill }, line: { color: p.line, width: p.lineW } });
+        slide.addShape(pptx.ShapeType.custGeom, { x: p.x, y: p.y, w: p.w, h: p.h, points, fill: p.fill ? { color: p.fill } : { type: 'none' }, line: p.line ? { color: p.line, width: p.lineW || 0.75 } : { type: 'none' } });
       } else if (p.t === 'line') {
         const x = Math.min(p.x1, p.x2), y = Math.min(p.y1, p.y2);
         slide.addShape(pptx.ShapeType.line, {
           x, y, w: Math.abs(p.x2 - p.x1) || 0.0001, h: Math.abs(p.y2 - p.y1) || 0.0001,
-          line: { color: p.color, width: p.w || 1, dashType: p.dash ? 'dash' : 'solid', transparency: p.faint ? 30 : 0 },
+          line: { color: p.color, width: p.w || 1, dashType: p.dot ? 'sysDot' : p.dash ? 'dash' : 'solid', transparency: p.faint ? 30 : 0 },
           flipV: (p.y2 < p.y1) !== (p.x2 < p.x1),
         });
       } else if (p.t === 'text') {
-        const runs = p.runs.map(r => ({ text: r.text, options: { bold: r.bold != null ? r.bold : !!p.bold, italic: !!p.italic, color: p.color, fontSize: p.size, fontFace: FONT } }));
+        const runs = p.runs.map(r => ({ text: r.text, options: Object.assign({ bold: r.bold != null ? r.bold : !!p.bold, italic: !!p.italic, color: p.color, fontSize: r.size || p.size, fontFace: p.font || FONT }, p.spacing ? { charSpacing: p.spacing } : {}) }));
         slide.addText(runs, { x: p.x, y: p.y, w: p.w, h: p.h, margin: 0, align: p.align || 'left', valign: p.valign || 'top', fit: p.fit ? 'shrink' : 'none', wrap: true });
       }
     });

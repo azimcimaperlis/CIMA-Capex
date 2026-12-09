@@ -100,6 +100,7 @@
       <div class="row">
         <label class="f" style="width:140px">Entity<input id="optEntity"></label>
         <label class="f" style="flex:1">Vote tambahan dalam skop (selain Budgeted) — pisah dengan koma<input id="optExtra"></label>
+        <label class="f" style="flex:1 1 100%">Nama ringkas Business Case D(i) — vote=nama, pisah dengan ;<input id="optShort"></label>
       </div>
     </section>
   </div>
@@ -241,7 +242,7 @@
     control: null, controlPrior: null, controls: {}, tracker: null, schedule: null, schedulePrev: [], res: null, res2: null, res3: null, filter: 'all', filter2: 'all', filter3: 'all', tab: 1,
     opt: Object.assign({
       title: 'D(i). CAPEX Progress — BK Plant 2026', title2: 'D(ii). CAPEX 2025 & Before — BK Plant', title3: 'D(iii). CAPEX Movement by Year — BK Plant', prepared: 'Prepared for MORPH', entity: 'NSCI PS',
-      extra: 'C114', completed: [],
+      extra: 'C114', completed: [], short: 'C089=X-Ray Machine (WDXRF); C109=Particle Size Analyzer; C114=Transfer Tower 127 (CM)',
     }, saved),
   };
   if (state.opt.title3 === 'D(iii). CAPEX Movement by Vote Year — BK Plant') state.opt.title3 = 'D(iii). CAPEX Movement by Year — BK Plant';
@@ -249,7 +250,7 @@
   const save = () => { const o = Object.assign({}, state.opt); delete o.updated; delete o.asAt; localStorage.setItem(LS, JSON.stringify(o)); };
 
   // --- settings inputs
-  [['optTitle', 'title'], ['optTitle2', 'title2'], ['optTitle3', 'title3'], ['optPrepared', 'prepared'], ['optUpdated', 'updated'], ['optAsAt', 'asAt'], ['optEntity', 'entity'], ['optExtra', 'extra']].forEach(([id, k]) => {
+  [['optTitle', 'title'], ['optTitle2', 'title2'], ['optTitle3', 'title3'], ['optPrepared', 'prepared'], ['optUpdated', 'updated'], ['optAsAt', 'asAt'], ['optEntity', 'entity'], ['optExtra', 'extra'], ['optShort', 'short']].forEach(([id, k]) => {
     const el = $(id); el.value = state.opt[k];
     el.addEventListener('input', () => { state.opt[k] = el.value; save(); run(); });
   });
@@ -325,7 +326,8 @@
     $('btnPptx').textContent = '⬇ Download PowerPoint' + (n > 1 ? ` (${n} slaid)` : '');
   }
   [1, 2, 3].forEach(n => { $('tab' + n).onclick = () => { state.tab = n; run(); }; });
-  const meta = () => ({ title: state.opt.title, prepared: state.opt.prepared, updated: state.opt.updated });
+  const shortNames = () => Object.fromEntries(String(state.opt.short || '').split(';').map(x => x.split('=')).filter(x => x.length > 1 && x[0].trim()).map(x => [x[0].trim().toUpperCase(), x.slice(1).join('=').trim()]));
+  const meta = () => ({ title: state.opt.title, prepared: state.opt.prepared, updated: state.opt.updated, shortNames: shortNames() });
   const meta2 = () => ({ title: state.opt.title2, prepared: state.opt.prepared, updated: state.opt.asAt });
   const meta3 = () => ({ title: state.opt.title3, prepared: state.opt.prepared, updated: state.opt.asAt, entity: state.opt.entity });
 
@@ -342,7 +344,7 @@
         const l = document.createElementNS(NS, 'line');
         l.setAttribute('x1', p.x1 * PX); l.setAttribute('y1', p.y1 * PX); l.setAttribute('x2', p.x2 * PX); l.setAttribute('y2', p.y2 * PX);
         l.setAttribute('stroke', '#' + p.color); l.setAttribute('stroke-width', (p.w || 1) * PT);
-        if (p.dash) l.setAttribute('stroke-dasharray', '5 4');
+        if (p.dash || p.dot) l.setAttribute('stroke-dasharray', p.dot ? '1.5 2.5' : '5 4');
         if (p.faint) l.setAttribute('stroke-opacity', '0.7');
         s.appendChild(l); st.appendChild(s); return;
       }
@@ -352,7 +354,7 @@
         s.style.left = p.x * PX + 'px'; s.style.top = p.y * PX + 'px'; s.style.overflow = 'visible';
         const g = document.createElementNS(NS, 'polygon');
         g.setAttribute('points', p.pts.map(q => `${q[0] * PX},${q[1] * PX}`).join(' '));
-        g.setAttribute('fill', '#' + p.fill); g.setAttribute('stroke', '#' + p.line); g.setAttribute('stroke-width', (p.lineW || 0.75) * PT);
+        g.setAttribute('fill', p.fill ? '#' + p.fill : 'none'); g.setAttribute('stroke', p.line ? '#' + p.line : 'none'); g.setAttribute('stroke-width', (p.lineW || 0.75) * PT);
         s.appendChild(g); st.appendChild(s); return;
       }
       const d = document.createElement('div');
@@ -370,8 +372,10 @@
           justifyContent: p.valign === 'middle' ? 'center' : p.valign === 'bottom' ? 'flex-end' : 'flex-start',
           textAlign: p.align || 'left',
         });
+        if (p.font) d.style.fontFamily = `"${p.font}", Calibri, Carlito, sans-serif`;
+        if (p.spacing) d.style.letterSpacing = p.spacing * PT + 'px';
         const inner = document.createElement('div');
-        p.runs.forEach(r => { const s = document.createElement('span'); s.textContent = r.text; if (r.bold != null) s.style.fontWeight = r.bold ? 700 : 400; inner.appendChild(s); });
+        p.runs.forEach(r => { const s = document.createElement('span'); s.textContent = r.text; if (r.bold != null) s.style.fontWeight = r.bold ? 700 : 400; if (r.size) s.style.fontSize = r.size * PT + 'px'; inner.appendChild(s); });
         d.appendChild(inner);
       }
       st.appendChild(d);

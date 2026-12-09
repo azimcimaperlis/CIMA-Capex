@@ -241,11 +241,14 @@
   const state = {
     control: null, controlPrior: null, controls: {}, tracker: null, schedule: null, schedulePrev: [], res: null, res2: null, res3: null, filter: 'all', filter2: 'all', filter3: 'all', tab: 1,
     opt: Object.assign({
-      title: 'D(i). CAPEX Progress — BK Plant 2026', title2: 'D(ii). CAPEX 2025 & Before — BK Plant', title3: 'D(iii). CAPEX Movement by Year — BK Plant', prepared: 'Prepared for MORPH', entity: 'NSCI PS',
+      title: 'CAPEX Progress — BK Plant 2026', title2: 'CAPEX 2025 & Before — BK Plant', title3: 'CAPEX Movement by Year — BK Plant', prepared: 'Prepared for MORPH 8 2026', entity: 'NSCI PS',
       extra: 'C114', completed: [], short: 'C089=X-Ray Machine (WDXRF); C109=Particle Size Analyzer; C114=Transfer Tower 127 (CM)',
     }, saved),
   };
-  if (state.opt.title3 === 'D(iii). CAPEX Movement by Vote Year — BK Plant') state.opt.title3 = 'D(iii). CAPEX Movement by Year — BK Plant';
+  // Old saved defaults → template (Perlis, MORPH 8) defaults
+  [['title', /^D\(i\)\. (CAPEX Progress — BK Plant 2026)$/], ['title2', /^D\(ii\)\. (CAPEX 2025 & Before — BK Plant)$/], ['title3', /^D\(iii\)\. (CAPEX Movement by (?:Vote )?Year — BK Plant)$/]]
+    .forEach(([k, re]) => { const m = String(state.opt[k] || '').match(re); if (m) state.opt[k] = m[1].replace('by Vote Year', 'by Year'); });
+  if (state.opt.prepared === 'Prepared for MORPH') state.opt.prepared = 'Prepared for MORPH 8 2026';
   state.opt.updated = today(); state.opt.asAt = '';
   const save = () => { const o = Object.assign({}, state.opt); delete o.updated; delete o.asAt; localStorage.setItem(LS, JSON.stringify(o)); };
 
@@ -374,6 +377,7 @@
         });
         if (p.font) d.style.fontFamily = `"${p.font}", Calibri, Carlito, sans-serif`;
         if (p.spacing) d.style.letterSpacing = p.spacing * PT + 'px';
+        if (p.wrap === false) { d.style.whiteSpace = 'nowrap'; d.style.overflow = 'visible'; }
         const inner = document.createElement('div');
         p.runs.forEach(r => { const s = document.createElement('span'); s.textContent = r.text; if (r.bold != null) s.style.fontWeight = r.bold ? 700 : 400; if (r.size) s.style.fontSize = r.size * PT + 'px'; inner.appendChild(s); });
         d.appendChild(inner);

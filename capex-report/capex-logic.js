@@ -535,17 +535,16 @@
 
     // Horizontal bars: budgeted from the left boxes, unbudgeted from the right boxes (shared scale, No. of CAPEX)
     const midL = 0.35 + colW, midR = R - colW, cx = (midL + midR) / 2;
-    const maxN = Math.max(1, ...res.stages.map(s => Math.max(s.b.count, s.u.count)));
-    const maxLen = (midR - midL) / 2 - 0.12 - 0.5, barH = 0.42;
+    // bar height = box height; scale so the longest budgeted + unbudgeted pair still fits the row
+    const lab = 0.55, k = (midR - midL - 2 * lab - 0.1) / Math.max(1, ...res.stages.map(s => s.b.count + s.u.count)), barH = bh;
     text(midL, top, midR - midL, hh, 'No. of CAPEX', { size: 9.5, italic: true, color: COL.grey, align: 'center', valign: 'middle' });
-    line(cx, by0, cx, rowY(4) + bh, { color: 'BFC7D2', w: 0.75, dash: true });
     res.stages.forEach((s, i) => {
-      const c = COL[s.key], cy = rowY(i) + bh / 2;
-      const lb = s.b.count / maxN * maxLen, lu = s.u.count / maxN * maxLen;
-      if (lb > 0) rect(midL, cy - barH / 2, lb, barH, { fill: c.bar });
-      text(midL + lb + 0.07, cy - 0.2, 0.5, 0.4, String(s.b.count), { size: 14, bold: true, font: HEAD, color: c.chip, valign: 'middle' });
-      if (lu > 0) rect(midR - lu, cy - barH / 2, lu, barH, { fill: c.bar });
-      text(midR - lu - 0.57, cy - 0.2, 0.5, 0.4, String(s.u.count), { size: 14, bold: true, font: HEAD, color: c.chip, align: 'right', valign: 'middle' });
+      const c = COL[s.key], y = rowY(i), cy = y + bh / 2;
+      const lb = s.b.count * k, lu = s.u.count * k;
+      if (lb > 0) rect(midL, y, lb, barH, { fill: c.bar });
+      text(midL + lb + 0.08, cy - 0.25, lab - 0.08, 0.5, String(s.b.count), { size: 18, bold: true, font: HEAD, color: c.chip, valign: 'middle' });
+      if (lu > 0) rect(midR - lu, y, lu, barH, { fill: c.bar });
+      text(midR - lu - lab, cy - 0.25, lab - 0.08, 0.5, String(s.u.count), { size: 18, bold: true, font: HEAD, color: c.chip, align: 'right', valign: 'middle' });
     });
 
     // Grand total (middle, same row as the column totals)

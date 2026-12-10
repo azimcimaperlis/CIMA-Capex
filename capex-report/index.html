@@ -88,7 +88,7 @@
       <label class="f">Prepared for (semua slaid)<input id="optPrepared"></label>
       <div class="row">
         <label class="f" style="flex:1">Tajuk slaid D(i)<input id="optTitle"></label>
-        <label class="f" style="width:250px">Layout D(i)<select id="optD1"><option value="split">Budgeted | Waterfall | Unbudgeted</option><option value="classic">Klasik (budgeted sahaja)</option></select></label>
+        <label class="f" style="width:250px">Layout D(i)<select id="optD1"><option value="flow">Proses + Budgeted/Unbudgeted</option><option value="split">Budgeted | Bar | Unbudgeted</option><option value="classic">Klasik (budgeted sahaja)</option></select></label>
         <label class="f" style="width:150px">Last updated<input id="optUpdated"></label>
       </div>
       <div class="row">
@@ -169,7 +169,7 @@
         <tr><th>Peringkat</th><th>Syarat</th></tr>
         <tr><td>Business Case — Deferred</td><td>Baris tracker berada dalam seksyen DIFFER/POSTPONE</td></tr>
         <tr><td>Business Case — Cancelled</td><td>MP status = <code>Cancelled</code></td></tr>
-        <tr><td>Business Case — Reclassified</td><td>Layout klasik sahaja: Budgeted/Unbudgeted bermula dengan <code>Unbudgeted</code> (cth. C114). Dalam layout <b>Budgeted | Waterfall | Unbudgeted</b>, semua CAPEX Unbudgeted (bukan Special Project) dimasukkan dan diletak ikut peringkat sebenar dalam kolum kanan.</td></tr>
+        <tr><td>Business Case — Reclassified</td><td>Layout klasik sahaja: Budgeted/Unbudgeted bermula dengan <code>Unbudgeted</code> (cth. C114). Dalam layout <b>Proses + Budgeted/Unbudgeted</b> (dan <b>Budgeted | Bar | Unbudgeted</b>), semua CAPEX Unbudgeted (bukan Special Project) dimasukkan dan diletak ikut peringkat sebenar dalam kolum kanan.</td></tr>
         <tr><td>MP</td><td>MP status bukan <code>Approved</code></td></tr>
         <tr><td>Execution</td><td>Mana-mana baris tracker untuk vote itu ada <code>PO</code> = ✓</td></tr>
         <tr><td>Completed</td><td>STATUS CAPEX dalam Capex Schedule (MASTER) = <code>For Closure</code> atau <code>Closed</code> (walaupun tiada dalam tracker), atau ditanda manual (checkbox)</td></tr>
@@ -243,13 +243,14 @@
     control: null, controlPrior: null, controls: {}, tracker: null, schedule: null, schedulePrev: [], res: null, res2: null, res3: null, filter: 'all', filter2: 'all', filter3: 'all', tab: 1,
     opt: Object.assign({
       title: 'CAPEX Progress — BK Plant 2026', title2: 'CAPEX 2025 & Before — BK Plant', title3: 'CAPEX Movement by Year — BK Plant', prepared: 'Prepared for MORPH 8 2026', entity: 'NSCI PS',
-      extra: 'C114', completed: [], d1: 'split', short: 'C089=X-Ray Machine (WDXRF); C109=Particle Size Analyzer; C114=Transfer Tower 127 (CM)',
+      extra: 'C114', completed: [], d1: 'flow', short: 'C089=X-Ray Machine (WDXRF); C109=Particle Size Analyzer; C114=Transfer Tower 127 (CM)',
     }, saved),
   };
   // Old saved defaults → template (Perlis, MORPH 8) defaults
   [['title', /^D\(i\)\. (CAPEX Progress — BK Plant 2026)$/], ['title2', /^D\(ii\)\. (CAPEX 2025 & Before — BK Plant)$/], ['title3', /^D\(iii\)\. (CAPEX Movement by (?:Vote )?Year — BK Plant)$/]]
     .forEach(([k, re]) => { const m = String(state.opt[k] || '').match(re); if (m) state.opt[k] = m[1].replace('by Vote Year', 'by Year'); });
   if (state.opt.prepared === 'Prepared for MORPH') state.opt.prepared = 'Prepared for MORPH 8 2026';
+  if (state.opt.d1 === 'split' && !state.opt.d1v2) { state.opt.d1 = 'flow'; } state.opt.d1v2 = 1;
   state.opt.updated = today(); state.opt.asAt = '';
   const save = () => { const o = Object.assign({}, state.opt); delete o.updated; delete o.asAt; localStorage.setItem(LS, JSON.stringify(o)); };
 
@@ -308,7 +309,7 @@
     state.res = null; state.res2 = null; state.res3 = null;
     if (state.control && state.tracker) {
       const res = L.analyze(state.control, state.tracker, {
-        entity: state.opt.entity, extraVotes: state.opt.extra.split(/[,\s]+/).filter(Boolean), completed: state.opt.completed, schedule: state.schedule, withUnbudgeted: state.opt.d1 === 'split',
+        entity: state.opt.entity, extraVotes: state.opt.extra.split(/[,\s]+/).filter(Boolean), completed: state.opt.completed, schedule: state.schedule, withUnbudgeted: state.opt.d1 !== 'classic',
       });
       if (res.items.length) state.res = res; else showErr(`Tiada CAPEX dijumpai untuk entity "${state.opt.entity}".`);
     }
@@ -332,7 +333,7 @@
   [1, 2, 3].forEach(n => { $('tab' + n).onclick = () => { state.tab = n; run(); }; });
   const shortNames = () => Object.fromEntries(String(state.opt.short || '').split(';').map(x => x.split('=')).filter(x => x.length > 1 && x[0].trim()).map(x => [x[0].trim().toUpperCase(), x.slice(1).join('=').trim()]));
   const meta = () => ({ title: state.opt.title, prepared: state.opt.prepared, updated: state.opt.updated, shortNames: shortNames() });
-  const lay1 = r => (r.withUnbudgeted ? L.layoutSplit(r, meta()) : L.layout(r, meta()));
+  const lay1 = r => (!r.withUnbudgeted ? L.layout(r, meta()) : state.opt.d1 === 'split' ? L.layoutSplit(r, meta()) : L.layoutFlow(r, meta()));
   const meta2 = () => ({ title: state.opt.title2, prepared: state.opt.prepared, updated: state.opt.asAt });
   const meta3 = () => ({ title: state.opt.title3, prepared: state.opt.prepared, updated: state.opt.asAt, entity: state.opt.entity });
 

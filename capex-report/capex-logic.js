@@ -560,6 +560,148 @@
     return P;
   }
 
+  // D(i) flow layout: template waterfall + chevrons, each stage split Budgeted (solid) / Unbudgeted (light), key messages panel.
+  function layoutFlow(res, meta) {
+    meta = Object.assign({ title: 'CAPEX Progress — BK Plant 2026', prepared: 'Prepared for MORPH 8 2026', updated: '' }, meta || {});
+    const P = [], HEAD = 'Segoe UI', R = 12.93;
+    const rect = (x, y, w, h, o) => P.push(Object.assign({ t: 'rect', x, y, w, h }, o));
+    const text = (x, y, w, h, runs, o) => P.push(Object.assign({ t: 'text', x, y, w, h, runs: typeof runs === 'string' ? [{ text: runs }] : runs }, o));
+    const line = (x1, y1, x2, y2, o) => P.push(Object.assign({ t: 'line', x1, y1, x2, y2 }, o));
+    const poly = (x, y, w, h, pts, o) => P.push(Object.assign({ t: 'poly', x, y, w, h, pts }, o));
+    const T = res.total, S = k => res.stages.find(s => s.key === k);
+    const split = !!res.withUnbudgeted, tb = T.b || T, tu = T.u || { count: 0, value: 0 };
+    const UB = '5B3A8E';
+    const tint = (h, a) => [0, 2, 4].map(k => Math.round(parseInt(h.substr(k, 2), 16) * (1 - a) + 255 * a).toString(16).padStart(2, '0')).join('').toUpperCase();
+
+    // Title + subtitle
+    text(0.35, 0.2, 12.5, 0.5, meta.title, { size: 28, bold: true, color: COL.navy, valign: 'middle' });
+    text(0.35, 0.74, 12.5, 0.28, [
+      { text: `${T.count} ${split ? 'CAPEX' : 'budgeted CAPEX'} worth ` }, { text: fmtRM(T.value), bold: true },
+      { text: ' — ' }, { text: `${res.po.count} have PO issued`, bold: true }, { text: ` (${fmtRM(res.po.value)}) and ` },
+      { text: `${S('tender').count} are in Tender`, bold: true }, { text: ` (${fmtRM(S('tender').value)}).` },
+    ], { size: 12.5, color: '262626', valign: 'middle' });
+
+    // Body drawn on the template grid, lifted by BODY_DY
+    const BODY_DY = -0.124, b0 = P.length;
+    rect(0.35, 1.32, R - 0.35, 0.34, { fill: COL.navy });
+    rect(0.41, 1.355, 0.27, 0.27, { fill: 'FFFFFF' });
+    text(0.41, 1.355, 0.27, 0.27, '1', { size: 10, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
+    text(0.76, 1.32, 8, 0.34, 'CAPEX STATUS — CURRENT STAGE (No. of CAPEX)', { size: 12.5, bold: true, color: 'FFFFFF', valign: 'middle', spacing: 1.3 });
+    text(9.2, 1.32, 3.6, 0.34, meta.prepared, { size: 10, italic: true, color: 'FFFFFF', align: 'right', valign: 'middle' });
+
+    const n = 5, fx = 0.89, cw = 1.93, tip = 0.12, colX = i => fx + i * cw;
+    const fy = 5.57, fh = 1.74, band = 0.31, bt = tip * band / (fh / 2);
+
+    // Legend
+    if (split) {
+      const lx = 8.05;
+      rect(lx, 1.82, 0.2, 0.15, { fill: '8C8C8C' });
+      text(lx + 0.26, 1.77, 0.9, 0.25, 'Budgeted', { size: 10, color: COL.text, valign: 'middle' });
+      rect(lx + 1.25, 1.82, 0.2, 0.15, { fill: tint('8C8C8C', 0.55), line: '8C8C8C', lineW: 1.25 });
+      text(lx + 1.51, 1.77, 1.1, 0.25, 'Unbudgeted', { size: 10, color: COL.text, valign: 'middle' });
+    }
+
+    // Waterfall: one bar per stage, budgeted (solid, bottom) + unbudgeted (light, top)
+    const base = 5.3, top = 2.4, unit = (base - top) / Math.max(1, T.count);
+    line(fx, base, fx + n * cw, base, { color: '7F7F7F', w: 1.5 });
+    let cum = 0;
+    const labels = [];
+    res.stages.forEach((s, i) => {
+      const c = COL[s.key], bw = cw * 0.575, bx = colX(i) + (cw - bw) / 2;
+      const nb = split ? s.b.count : s.count, nu = split ? s.u.count : 0;
+      const y0 = base - cum * unit, ym = y0 - nb * unit, y1 = ym - nu * unit;
+      if (nb > 0) rect(bx, ym, bw, y0 - ym, { fill: c.bar });
+      if (nu > 0) rect(bx, y1, bw, ym - y1, { fill: tint(c.bar, 0.55), line: c.bar, lineW: 1.5 });
+      if (i < n - 1) line(bx + bw, y1, colX(i + 1) + (cw - bw) / 2, y1, { color: 'A6A6A6', w: 1, dash: true });
+      labels.push({ s, y: y1, barX: bx + bw / 2 });
+      cum += s.count;
+    });
+    const chipH = 0.3, minGap = 0.35, sorted = labels.slice().sort((a, b) => b.y - a.y);
+    let prev = Infinity;
+    sorted.forEach(l => { l.cy = Math.min(l.y, prev - minGap); prev = l.cy; });
+    if (sorted.length && sorted[sorted.length - 1].cy < 2.06) { const sh = 2.06 - sorted[sorted.length - 1].cy; sorted.forEach(l => { l.cy += sh; }); }
+    sorted.forEach(l => {
+      const c = COL[l.s.key];
+      line(0.84, l.cy, l.barX, l.cy, { color: c.bar, w: 1, dot: true });
+      if (Math.abs(l.cy - l.y) > 0.01) line(l.barX, l.cy, l.barX, l.y, { color: c.bar, w: 1, dot: true });
+      rect(0.3, l.cy - chipH / 2, 0.54, chipH, { fill: c.bar, radius: 0.06 });
+      text(0.3, l.cy - chipH / 2, 0.54, chipH, String(l.s.count), { size: 14, bold: true, font: HEAD, color: c.chip, align: 'center', valign: 'middle' });
+    });
+
+    // Key messages panel
+    const px = 10.94, pw = R - 10.94, py = 2.06, ph = base - py;
+    rect(px, py, pw, ph, { fill: 'FFFFFF', line: 'C9D5E8', lineW: 0.75 });
+    rect(px, py, pw, 0.42, { fill: COL.navy });
+    text(px + 0.12, py, pw - 0.24, 0.42, 'KEY MESSAGES', { size: 12, bold: true, color: 'FFFFFF', valign: 'middle', spacing: 0.5 });
+    const bc = S('bc'), mp = S('mp'), td = S('tender');
+    const tagN = t => bc.items.filter(i => i.tagType === t).length;
+    const why = [[tagN('deferred'), 'deferred'], [tagN('cancelled'), 'cancelled'], [tagN('reclass'), 'reclassified']].filter(x => x[0]).map(x => `${x[0]} ${x[1]}`).join(', ');
+    const pct = T.value ? Math.round(tu.value / T.value * 100) : 0;
+    const msgs = [
+      [COL.exec.bar, [{ text: `${res.po.count} of ${T.count}`, bold: true }, { text: ` CAPEX have PO issued (${fmtRM(res.po.value)})` }]],
+      [COL.tender.bar, [{ text: `${td.count} in Tender`, bold: true }, { text: ` (${fmtRM(td.value)}) — next to PO` }]],
+      [COL.bc.bar, [{ text: `${bc.count} not proceeding`, bold: true }, { text: ` in 2026 (${fmtRM(bc.value)})${why ? ': ' + why : ''}` }]],
+      [COL.mp.bar, mp.count ? [{ text: `${mp.count} MP pending`, bold: true }, { text: ` approval (${fmtRM(mp.value)})` }] : [{ text: 'No MP pending', bold: true }, { text: ' approval' }]],
+    ].concat(split ? [[UB, [{ text: `Unbudgeted: ${tu.count} CAPEX`, bold: true }, { text: `, ${fmtRM(tu.value)} (${pct}% of value)` }]]] : []);
+    // height per message from its estimated line count; spare space shared out as gaps
+    const cpl = Math.floor((pw - 0.44) / 0.07), lh = 0.18;
+    const nl = msgs.map(([, runs]) => Math.max(1, Math.ceil(runs.map(r => r.text).join('').length / cpl)));
+    const used = nl.reduce((a, b) => a + b, 0) * lh, gapM = Math.max(0.08, (ph - 0.56 - used) / msgs.length);
+    let iy = py + 0.56;
+    msgs.forEach(([col, runs], k) => {
+      rect(px + 0.14, iy + 0.05, 0.12, 0.12, { fill: col, radius: 0.02 });
+      text(px + 0.34, iy, pw - 0.44, nl[k] * lh + 0.04, runs, { size: 10.5, color: COL.text });
+      iy += nl[k] * lh + gapM;
+    });
+
+    // Chevrons (taller: stage total + Budgeted / Unbudgeted lines)
+    const subLines = (L, W, d1, d2, c) => {
+      line(L, fy + 1.12, L + W, fy + 1.12, { color: c.border, w: 0.5 });
+      [['Budgeted', d1], ['Unbudgeted', d2]].forEach(([lab, d], k) => {
+        const yy = fy + 1.15 + k * 0.165;
+        text(L, yy, W, 0.165, lab, { size: 8.5, color: '595959', valign: 'middle' });
+        text(L, yy, W, 0.165, `${d.count} · ${fmtRM(d.value)}`, { size: 9, bold: true, color: c.txt, align: 'right', valign: 'middle', wrap: false });
+      });
+    };
+    res.stages.forEach((s, i) => {
+      const c = COL[s.key], x = colX(i);
+      const shape = [[0, 0], [cw, 0], [cw + tip, fh / 2], [cw, fh], [0, fh]].concat(i ? [[tip, fh / 2]] : []);
+      poly(x, fy, cw + tip, fh, shape, { fill: c.fill });
+      poly(x, fy, cw + tip, band, [[0, 0], [cw, 0], [cw + bt, band], [i ? bt : 0, band]], { fill: COL.band });
+      poly(x, fy, cw + tip, fh, shape, { line: c.border, lineW: 1.25 });
+      const L = x + (i ? tip : 0) + 0.08, Rr = x + cw - 0.04, cx = (L + Rr) / 2, div = L + 0.62, vR = x + cw - 0.1;
+      text(L, fy, Rr - L, band, s.name, { size: 14, bold: true, font: HEAD, color: COL.navy, align: 'center', valign: 'middle' });
+      rect(cx - 0.685, fy + 0.36, 1.37, 0.21, { fill: 'FFFFFF', line: c.border, lineW: 0.75, radius: 0.105 });
+      text(cx - 0.685, fy + 0.36, 1.37, 0.21, s.owner, { size: 8.5, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
+      text(L, fy + 0.6, div - L, 0.4, String(s.count), { size: 28, bold: true, font: HEAD, color: c.txt, align: 'center', valign: 'middle' });
+      line(div, fy + 0.64, div, fy + 0.98, { color: c.border, w: 0.75 });
+      text(div, fy + 0.63, vR - div, 0.34, fmtRM(s.value), { size: 13.5, bold: true, font: HEAD, color: c.txt, align: 'center', valign: 'middle', wrap: false });
+      if (split) subLines(L, Rr - L, s.b, s.u, c);
+      text(L - 0.05, fy + 1.49, Rr - L + 0.1, 0.22, s.foot || 'Not proceeding in 2026', { size: 9.5, bold: true, color: s.key === 'bc' ? '404040' : c.txt, align: 'center', valign: 'middle', wrap: false });
+    });
+    res.stages.forEach((s, i) => {
+      if (i < n - 1) P.push({ t: 'ellipse', x: colX(i + 1) + 0.01, y: fy + fh / 2 - 0.1, w: 0.18, h: 0.2, fill: 'FFFFFF', line: COL[s.key].border, lineW: 2 });
+    });
+
+    // Total box
+    const tx = 10.93, tw2 = R - 10.93, tL = tx + 0.12, tW = tw2 - 0.24;
+    rect(tx, fy, tw2, fh, { fill: 'EEF2F8', line: '8EA9CF', lineW: 1.25 });
+    rect(tx + 0.01, fy + 0.01, tw2 - 0.02, band - 0.01, { fill: COL.band });
+    text(tx, fy, tw2, band, 'Total', { size: 14, bold: true, font: HEAD, color: COL.navy, align: 'center', valign: 'middle' });
+    rect(tx + 0.14, fy + 0.38, tw2 - 0.28, 0.5, { fill: COL.navy, radius: 0.06 });
+    text(tx + 0.14, fy + 0.38, tw2 - 0.28, 0.5, fmtRM(T.value), { size: 24, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
+    text(tL, fy + 0.9, tW, 0.2, `${T.count} CAPEX`, { size: 10.5, bold: true, color: COL.navy, valign: 'middle' });
+    text(tL, fy + 0.9, tW, 0.2, `AOP ${fmtRM(T.aop)}`, { size: 10.5, color: '595959', align: 'right', valign: 'middle' });
+    if (split) subLines(tL, tW, tb, tu, { border: '8EA9CF', txt: COL.navy });
+
+    P.slice(b0).forEach(p => { ['y', 'y1', 'y2'].forEach(k => { if (typeof p[k] === 'number') p[k] = +(p[k] + BODY_DY).toFixed(4); }); });
+
+    // Footer
+    text(fx, 7.31, 9, 0.17, [{ text: 'Data sources: ', bold: true }, { text: meta.sources || ('Finance CAPEX Controllist · Procurement CAPEX Tracking' + (res.withSchedule ? ' · Finance CAPEX Schedule' : '')) }], { size: 8, color: '7F7F7F', valign: 'middle' });
+    text(9.4, 7.31, R - 9.4, 0.17, meta.updated ? [{ text: 'Last updated: ', bold: true }, { text: meta.updated }] : '', { size: 8, color: '7F7F7F', align: 'right', valign: 'middle' });
+    return P;
+  }
+
   // ---------- Capex Schedule (MASTER 2026): CAPEX 2025 & before ----------
   // Previous-year schedule sheets, e.g. "A005-14-1 PS 2025".
   const PREV_SHEET = /\bps (20\d\d)$/;
@@ -1090,5 +1232,5 @@
     return slide;
   }
 
-  return { parseWorkbook, parseControl, parseControlPrior, parseEntityList, fyOf, isEntitySheet, parseTracker, parseSchedule, analyze, analyzeLegacy, analyzeMovement, layout, layoutSplit, layoutLegacy, layoutMovement, toPptx, fmtRM, STAGES, LSTAT, MSTAT, COL };
+  return { parseWorkbook, parseControl, parseControlPrior, parseEntityList, fyOf, isEntitySheet, parseTracker, parseSchedule, analyze, analyzeLegacy, analyzeMovement, layout, layoutSplit, layoutFlow, layoutLegacy, layoutMovement, toPptx, fmtRM, STAGES, LSTAT, MSTAT, COL };
 });

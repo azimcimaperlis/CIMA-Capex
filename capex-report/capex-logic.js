@@ -732,9 +732,19 @@
       phase: at(h2, x => x === 'phase'), details: at(h2, x => x === 'details'), remarks: at(h2, x => x === 'remarks'),
     };
     if (C.budget < 0) C.budget = C.status - 1;
-    // "as at" date, e.g. 31.10.2026 near the header
-    let asAt = '';
-    for (let i = 0; i < hi + 6 && !asAt; i++) (rows[i] || []).forEach(c => { const m = String(c == null ? '' : c).match(/^(\d{1,2})[./](\d{1,2})[./](20\d\d)$/); if (m && !asAt) asAt = `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}`; });
+    // "as at" date: the title ("... AS AT 30 NOVEMBER 2026") first, else the latest dd.mm.yyyy near the header
+    // (newer files carry older year-end dates such as 31.12.2022 in the same rows, so the first match is not enough)
+    const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+    const dmy = (d, m, y) => `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+    let asAt = '', latest = '', best = 0;
+    for (let i = 0; i < hi + 6; i++) (rows[i] || []).forEach(c => {
+      const s = String(c == null ? '' : c).trim();
+      const t = s.match(/\bas\s+at\s+(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3})[a-z]*\.?,?\s+(20\d\d)\b/i);
+      if (t && !asAt && MON.includes(t[2].toLowerCase())) asAt = dmy(t[1], MON.indexOf(t[2].toLowerCase()) + 1, t[3]);
+      const m = s.match(/^(\d{1,2})[./](\d{1,2})[./](20\d\d)$/);
+      if (m && +m[3] * 10000 + +m[2] * 100 + +m[1] > best) { best = +m[3] * 10000 + +m[2] * 100 + +m[1]; latest = dmy(m[1], m[2], m[3]); }
+    });
+    if (!asAt) asAt = latest;
     const out = [];
     for (let i = hi + 1; i < rows.length; i++) {
       const r = rows[i] || [];

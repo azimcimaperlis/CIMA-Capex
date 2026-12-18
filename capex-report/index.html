@@ -92,7 +92,6 @@
       <label class="f">Prepared for (semua slaid)<input id="optPrepared"></label>
       <div class="row">
         <label class="f" style="flex:1">Tajuk slaid D(i)<input id="optTitle"></label>
-        <label class="f" style="width:250px">Layout D(i)<select id="optD1"><option value="flow">Proses + Budgeted/Unbudgeted</option><option value="split">Budgeted | Bar | Unbudgeted</option><option value="classic">Klasik (budgeted sahaja)</option></select></label>
         <label class="f" style="width:150px">Last updated<input id="optUpdated"></label>
       </div>
       <div class="row">
@@ -111,7 +110,7 @@
   <section class="card">
     <div class="row" style="justify-content:space-between;margin-bottom:12px">
       <div class="row"><h2 style="margin:0">3. Preview</h2>
-        <div class="tabs"><button id="tab1" class="on">D(i) CAPEX 2026</button><button id="tab2">D(ii) CAPEX ≤2025</button></div></div>
+        <div class="tabs"><button id="tab_d1b" class="on">D(i) 2026 · Budgeted</button><button id="tab_d1u">D(i) 2026 · Unbudgeted</button><button id="tab_d2b">D(ii) ≤2025 · Budgeted</button><button id="tab_d2u">D(ii) ≤2025 · Unbudgeted</button></div></div>
       <div class="row">
         <button id="btnPptx" disabled>⬇ Download PowerPoint</button>
       </div>
@@ -148,7 +147,7 @@
       <h4>Fail 1: CIMA Group – Capex Control List FY 2026 → sheet <code>MASTER CAPEX LIST</code></h4>
       <ul>
         <li>Lajur dibaca: <code>Vote No</code>, <code>MP status</code>, <code>Entity</code>, <code>Budgeted/ Unbudgeted</code>, <code>Total Amount as per AOP 2026</code>, <code>Total Amount as per MP</code>, <code>Special Project</code>, <code>Project Name</code>.</li>
-        <li><b>Skop:</b> Entity = tetapan <i>Entity</i> (default <code>NSCI PS</code>) <b>dan</b> Budgeted/Unbudgeted = <code>Budgeted</code> <b>dan</b> Special Project ≠ <code>Yes</code>; <b>tambah</b> vote dalam tetapan <i>Vote tambahan</i> (default <code>C114</code>).</li>
+        <li><b>Dua slaid:</b> <b>Budgeted</b> — Entity = tetapan <i>Entity</i> <b>dan</b> Budgeted/Unbudgeted = <code>Budgeted</code> <b>dan</b> Special Project ≠ <code>Yes</code>, <b>tambah</b> vote dalam <i>Vote tambahan</i> (cth. <code>C114</code>). <b>Unbudgeted</b> — Budgeted/Unbudgeted bermula dengan <code>Unbudgeted</code>, bukan Special Project, tidak termasuk vote tambahan.</li>
         <li><b>Nilai</b> = Total Amount as per MP (jika kosong, guna AOP). <b>AOP</b> = Total Amount as per AOP 2026.</li>
       </ul>
       <h4>Fail 2: Perlis CAPEX Project Tracker → semua sheet yang ada header <code>Vote No</code> + <code>Descriptions</code> + <code>PO</code></h4>
@@ -162,7 +161,7 @@
         <tr><th>Peringkat</th><th>Syarat</th></tr>
         <tr><td>Business Case — Deferred</td><td>Baris tracker berada dalam seksyen DIFFER/POSTPONE</td></tr>
         <tr><td>Business Case — Cancelled</td><td>MP status = <code>Cancelled</code></td></tr>
-        <tr><td>Business Case — Reclassified</td><td>Layout klasik sahaja: Budgeted/Unbudgeted bermula dengan <code>Unbudgeted</code> (cth. C114). Dalam layout <b>Proses + Budgeted/Unbudgeted</b> (dan <b>Budgeted | Bar | Unbudgeted</b>), semua CAPEX Unbudgeted (bukan Special Project) dimasukkan dan diletak ikut peringkat sebenar dalam kolum kanan.</td></tr>
+        <tr><td>Business Case — Reclassified</td><td>Slaid Budgeted sahaja: vote dalam <i>Vote tambahan</i> yang kini <code>Unbudgeted</code> (cth. C114). Vote ini tidak diulang dalam slaid Unbudgeted.</td></tr>
         <tr><td>MP</td><td>MP status bukan <code>Approved</code></td></tr>
         <tr><td>Execution</td><td>Mana-mana baris tracker untuk vote itu ada <code>PO</code> = ✓</td></tr>
         <tr><td>Completed</td><td>STATUS CAPEX dalam Capex Schedule (MASTER) = <code>For Closure</code> atau <code>Closed</code> (walaupun tiada dalam tracker), atau ditanda manual (checkbox)</td></tr>
@@ -176,7 +175,7 @@
       <ul>
         <li>Lajur dibaca: <code>STATUS CAPEX</code>, <code>DETAILS</code>, <code>VOTE NO</code>, <code>YEAR</code>, <code>DESCRIPTION</code>, <code>ESTIMATED TOTAL SPENT TO DATE (E)</code> — <b>lajur Q</b>.</li>
         <li><b>Approved Budget tidak digunakan.</b> Semua nilai RM = lajur Q.</li>
-        <li><b>Skop:</b> YEAR ≤ 2025 <b>dan</b> STATUS CAPEX = <code>WIP</code> atau <code>For Closure</code> <b>dan Budgeted sahaja</b>.</li>
+        <li><b>Skop:</b> YEAR ≤ 2025 <b>dan</b> STATUS CAPEX = <code>WIP</code> atau <code>For Closure</code>. <b>Dua slaid:</b> Budgeted (+ vote tambahan) dan Unbudgeted (tanpa vote tambahan, tanpa <code>0000</code>). Special Project tidak dalam kedua-duanya.</li>
         <li><b>Budgeted:</b> label Budgeted/Unbudgeted daripada Capex Control List (FY2024, FY2025) jika vote ada di situ — Control List menang jika berbeza dengan Schedule (cth. B210, B215). Vote lebih lama (tiada Control List) ikut lajur Budget dalam Schedule. Unbudgeted dibuang, termasuk <code>0000 Capex General</code>. Special Project (Control List) dibuang.</li>
         <li><b>Procurement Tracker:</b> disemak untuk vote ≤2025 — PO issued / deferred dipaparkan dalam senarai; jika ada yang deferred, dinyatakan dalam nota kaki.</li>
         <li><b>Diabaikan:</b> Vote No bermula dengan <code>C</code> (vote 2026), STATUS <code>Closed</code> / <code>Cancelled</code>, baris subtotal, dan baris dengan nilai lajur Q negatif (disenaraikan sebagai amaran).</li>
@@ -229,7 +228,7 @@
       title: 'CAPEX Progress — Bahau Plant 2026', title2: 'CAPEX 2025 & Before — Bahau Plant', entity: 'NSCI NS',
       extra: '', short: '' } },
   };
-  const COMMON = { prepared: 'Prepared for MORPH 8 2026', completed: [], d1: 'flow', map: '' };
+  const COMMON = { prepared: 'Prepared for MORPH 8 2026', completed: [], map: '' };
   const LSP = 'capexDash.plant', lsKey = p => (p === 'perlis' ? 'capexDash.v1' : 'capexDash.v1.' + p);
   function loadOpt(p) {
     const o = Object.assign({}, COMMON, PLANTS[p].defaults, JSON.parse(localStorage.getItem(lsKey(p)) || '{}'));
@@ -237,22 +236,21 @@
       [['title', /^D\(i\)\. (CAPEX Progress — BK Plant 2026)$/], ['title2', /^D\(ii\)\. (CAPEX 2025 & Before — BK Plant)$/]]
         .forEach(([k, re]) => { const m = String(o[k] || '').match(re); if (m) o[k] = m[1]; });
       if (o.prepared === 'Prepared for MORPH') o.prepared = 'Prepared for MORPH 8 2026';
-      if (o.d1 === 'split' && !o.d1v2) o.d1 = 'flow';
     }
-    o.d1v2 = 1; o.updated = today(); o.asAt = '';
+    o.updated = today(); o.asAt = '';
     return o;
   }
   const blank = () => ({ tracker: null, schedule: null, schedulePrev: [], schedFormat: '', asAt: '', nmTracker: '', nmSchedule: '' });
   let plant = PLANTS[localStorage.getItem(LSP)] ? localStorage.getItem(LSP) : 'perlis';
   const state = {
     controls: {}, data: { perlis: blank(), bahau: blank() }, trackerUsed: null,
-    res: null, res2: null, filter: 'all', filter2: 'all', tab: 1, opt: loadOpt(plant),
+    r: {}, filter: 'all', filter2: 'all', tab: 'd1b', opt: loadOpt(plant),
   };
   const D = () => state.data[plant];
   const save = () => { const o = Object.assign({}, state.opt); delete o.updated; delete o.asAt; localStorage.setItem(lsKey(plant), JSON.stringify(o)); };
 
   // --- settings inputs
-  const FIELDS = [['optTitle', 'title'], ['optTitle2', 'title2'], ['optPrepared', 'prepared'], ['optUpdated', 'updated'], ['optAsAt', 'asAt'], ['optEntity', 'entity'], ['optExtra', 'extra'], ['optShort', 'short'], ['optD1', 'd1'], ['optMap', 'map']];
+  const FIELDS = [['optTitle', 'title'], ['optTitle2', 'title2'], ['optPrepared', 'prepared'], ['optUpdated', 'updated'], ['optAsAt', 'asAt'], ['optEntity', 'entity'], ['optExtra', 'extra'], ['optShort', 'short'], ['optMap', 'map']];
   FIELDS.forEach(([id, k]) => { $(id).addEventListener('input', () => { state.opt[k] = $(id).value; save(); renderFiles(); run(); }); });
   function showOpt() { FIELDS.forEach(([id, k]) => { $(id).value = state.opt[k] == null ? '' : state.opt[k]; }); }
 
@@ -361,38 +359,42 @@
       sources: 'Finance CAPEX Controllist · Procurement CAPEX Tracking' + (D().schedule ? ' · Finance Capex Status Report' : '') }
     : {});
 
-  // --- analysis + render
+  // --- analysis + render: 4 slides per plant (D(i) / D(ii), each Budgeted and Unbudgeted)
+  const SLIDES = [
+    { key: 'd1b', d: 1, scope: 'budgeted', label: 'D(i) Budgeted' }, { key: 'd1u', d: 1, scope: 'unbudgeted', label: 'D(i) Unbudgeted' },
+    { key: 'd2b', d: 2, scope: 'budgeted', label: 'D(ii) Budgeted' }, { key: 'd2u', d: 2, scope: 'unbudgeted', label: 'D(ii) Unbudgeted' },
+  ];
+  const SC = { budgeted: 'Budgeted', unbudgeted: 'Unbudgeted' };
   function run() {
-    state.res = null; state.res2 = null;
+    state.r = {};
     const d = D(), fy = latestFY(), ctl = fy != null ? state.controls[fy] : null, control = ctl ? ctl.rows : null;
     const tracker = state.trackerUsed = trackerFor(d, control), extra = splitVotes(state.opt.extra);
-    if (control && tracker) {
+    if (control && tracker) ['budgeted', 'unbudgeted'].forEach(scope => {
       const res = L.analyze(control, tracker, {
-        entity: state.opt.entity, extraVotes: extra, completed: state.opt.completed, schedule: d.schedule, withUnbudgeted: state.opt.d1 !== 'classic', spendIsPO: d.schedFormat === 'statusReport',
+        entity: state.opt.entity, extraVotes: extra, completed: state.opt.completed, schedule: d.schedule, withUnbudgeted: false, scope, spendIsPO: d.schedFormat === 'statusReport',
       });
-      if (res.items.length) state.res = res; else showErr(`Tiada CAPEX dijumpai untuk entity "${esc(state.opt.entity)}".`);
-    }
-    if (d.schedule) {
-      const lists = fyLists();
-      state.res2 = L.analyzeLegacy(d.schedule, { cutoff: 2025, lists, budgetedOnly: true, extraVotes: extra, tracker,
+      if (res.items.length) state.r['d1' + scope[0]] = res;
+    });
+    if (control && tracker && !state.r.d1b && !state.r.d1u) showErr(`Tiada CAPEX dijumpai untuk entity "${esc(state.opt.entity)}".`);
+    if (d.schedule) ['budgeted', 'unbudgeted'].forEach(scope => {
+      state.r['d2' + scope[0]] = L.analyzeLegacy(d.schedule, { cutoff: 2025, lists: fyLists(), budgetedOnly: scope === 'budgeted', unbudgetedOnly: scope === 'unbudgeted', extraVotes: extra, tracker,
         prior: d.schedFormat === 'statusReport' && ctl ? ctl.prior : null, entity: state.opt.entity });
-    }
-    if (state.tab === 1 && !state.res && state.res2) state.tab = 2;
-    if (state.tab !== 1 && !state.res2 && state.res) state.tab = 1;
-    [1, 2].forEach(n => { $('tab' + n).className = state.tab === n ? 'on' : ''; });
+    });
+    if (!state.r[state.tab]) state.tab = (SLIDES.find(x => state.r[x.key]) || SLIDES[0]).key;
+    SLIDES.forEach(x => { $('tab_' + x.key).className = state.tab === x.key ? 'on' : ''; });
     ['detail', 'detail2'].forEach(id => { $(id).style.display = 'none'; });
-    if (state.tab === 1 && state.res) { renderSlide(lay1(state.res)); renderTable(state.res); }
-    else if (state.tab === 2 && state.res2) { renderSlide(L.layoutLegacy(state.res2, meta2())); renderTable2(state.res2); }
-    else { $('stage').innerHTML = ''; $('emptyMsg').style.display = ''; $('emptyMsg').textContent = state.tab === 1 ? `Upload Capex Control List + Project Tracker ${PLANTS[plant].name} untuk slaid D(i).` : `Upload ${PLANTS[plant].schedName} untuk slaid D(ii).`; }
-    const n = (state.res ? 1 : 0) + (state.res2 ? 2 : 0);
+    const cur = SLIDES.find(x => x.key === state.tab), res = state.r[state.tab];
+    if (res) { renderSlide(layOf(cur, res)); cur.d === 1 ? renderTable(res) : renderTable2(res); }
+    else { $('stage').innerHTML = ''; $('emptyMsg').style.display = ''; $('emptyMsg').textContent = cur.d === 1 ? `Upload Capex Control List + Project Tracker ${PLANTS[plant].name} untuk slaid D(i).` : `Upload ${PLANTS[plant].schedName} untuk slaid D(ii).`; }
+    const n = SLIDES.filter(x => state.r[x.key]).length;
     $('btnPptx').disabled = !n;
     $('btnPptx').textContent = `⬇ Download PowerPoint ${PLANTS[plant].name}` + (n > 1 ? ` (${n} slaid)` : '');
   }
-  [1, 2].forEach(n => { $('tab' + n).onclick = () => { state.tab = n; run(); }; });
+  SLIDES.forEach(x => { $('tab_' + x.key).onclick = () => { state.tab = x.key; run(); }; });
   const shortNames = () => Object.fromEntries(String(state.opt.short || '').split(';').map(x => x.split('=')).filter(x => x.length > 1 && x[0].trim()).map(x => [x[0].trim().toUpperCase(), x.slice(1).join('=').trim()]));
-  const meta = () => Object.assign({ title: state.opt.title, prepared: state.opt.prepared, updated: state.opt.updated, shortNames: shortNames() }, fmtInfo().sources ? { sources: fmtInfo().sources } : {});
-  const lay1 = r => (!r.withUnbudgeted ? L.layout(r, meta()) : state.opt.d1 === 'split' ? L.layoutSplit(r, meta()) : L.layoutFlow(r, meta()));
-  const meta2 = () => Object.assign({ title: state.opt.title2, prepared: state.opt.prepared, updated: state.opt.asAt }, fmtInfo());
+  const meta = scope => Object.assign({ title: `${state.opt.title} (${SC[scope]})`, scope: `${scope} CAPEX`, prepared: state.opt.prepared, updated: state.opt.updated, shortNames: shortNames() }, fmtInfo().sources ? { sources: fmtInfo().sources } : {});
+  const meta2 = scope => Object.assign({ title: `${state.opt.title2} (${SC[scope]})`, prepared: state.opt.prepared, updated: state.opt.asAt }, fmtInfo());
+  const layOf = (x, res) => (x.d === 1 ? L.layout(res, meta(x.scope)) : L.layoutLegacy(res, meta2(x.scope)));
 
   const PX = 100, PT = 100 / 72;
   function renderSlide(prims) {
@@ -504,7 +506,8 @@
       <td class="muted">${esc([i.status, i.details].filter(Boolean).join(' · '))}${i.tracker ? `<br>Tracker: ${esc(i.tracker)}` : ''}</td><td class="muted">${esc(i.remarks)}</td></tr>`).join('');
     const w = [`Hanya CAPEX belum tutup (WIP + For Closure). Tidak dipaparkan: ${res.other.closed} Closed, ${res.other.cancelled} Cancelled, vote siri C (${res.other.cVotes.join(', ') || 'tiada'}).`];
     const o = res.other, lst2 = l => l.map(i => esc(`${i.vote} ${i.title} (${i.year}, ${L.fmtRM(i.value)}${i.budgetSrc ? ', ' + i.budgetUsed + ' — ' + i.budgetSrc : ''})`)).join('; ');
-    if (res.budgetedOnly) w.push(`<b>Budgeted sahaja.</b> Unbudgeted dibuang — ${o.unbudgeted.length} CAPEX terbuka, ${L.fmtRM(o.unbudgeted.reduce((a, b) => a + b.value, 0))}: ${lst2(o.unbudgeted)}`);
+    if (res.unbudgetedOnly) w.push(`<b>Unbudgeted sahaja.</b> Budgeted dalam slaid Budgeted — ${o.budgeted.length} CAPEX terbuka, ${L.fmtRM(o.budgeted.reduce((a, b) => a + b.value, 0))}.${o.general.length ? ` Tidak dikira (tiada vote): ${lst2(o.general)}` : ''}`);
+    else if (res.budgetedOnly) w.push(`<b>Budgeted sahaja.</b> Unbudgeted dibuang — ${o.unbudgeted.length} CAPEX terbuka, ${L.fmtRM(o.unbudgeted.reduce((a, b) => a + b.value, 0))}: ${lst2(o.unbudgeted)}`);
     if (o.special.length) w.push(`<b>Special Project</b>${res.budgetedOnly ? ' dibuang' : ''}: ${lst2(o.special)}`);
     if (o.budgetDiff.length) w.push(`<b>Label bajet berbeza</b> (Control List digunakan): ${o.budgetDiff.map(i => esc(`${i.vote}: Schedule ${i.budget} vs ${i.ctrlSrc || 'Control List'} ${i.ctrlBudget}`)).join('; ')}`);
     if (o.notInList.length) w.push(`<b>Tiada dalam Control List</b> (dikira ikut YEAR dalam Schedule): ${o.notInList.map(i => esc(`${i.vote} ${i.title} (${i.year})`)).join('; ')}`);
@@ -518,11 +521,10 @@
 
   // --- PPTX export (all slides available)
   $('btnPptx').addEventListener('click', async () => {
-    if (!state.res && !state.res2) return;
+    if (!SLIDES.some(x => state.r[x.key])) return;
     const pptx = new PptxGenJS();
     pptx.layout = 'LAYOUT_WIDE';
-    if (state.res) L.toPptx(pptx, lay1(state.res), meta());
-    if (state.res2) L.toPptx(pptx, L.layoutLegacy(state.res2, meta2()), meta2());
+    SLIDES.forEach(x => { if (state.r[x.key]) L.toPptx(pptx, layOf(x, state.r[x.key]), x.d === 1 ? meta(x.scope) : meta2(x.scope)); });
     const d = state.opt.updated.replace(/\//g, '-');
     await pptx.writeFile({ fileName: `CAPEX_Progress_${PLANTS[plant].file}_${d}.pptx` });
   });

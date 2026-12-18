@@ -1,6 +1,6 @@
 # CAPEX Progress Dashboard — Perlis (BK) & Bahau
 
-Buka `index.html` (atau link GitHub Pages), upload 2 fail Excel, semak preview, klik **Download PowerPoint**.
+Buka `index.html` (atau link GitHub Pages), pilih plant, upload fail Excel, semak preview, klik **Download PowerPoint** — 4 slaid: D(i) Budgeted, D(i) Unbudgeted, D(ii) Budgeted, D(ii) Unbudgeted (layout klasik).
 Data diproses dalam browser sahaja — **jangan commit fail Excel ke repo ini (repo public).**
 
 ## Fail input

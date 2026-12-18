@@ -290,7 +290,8 @@
   ];
 
   function analyze(control, tracker, opt) {
-    opt = Object.assign({ entity: 'NSCI PS', extraVotes: ['C114'], completed: [], withUnbudgeted: false }, opt || {});
+    opt = Object.assign({ entity: 'NSCI PS', extraVotes: ['C114'], completed: [], withUnbudgeted: false, scope: 'budgeted' }, opt || {});
+    const ubOnly = opt.scope === 'unbudgeted'; // separate Unbudgeted slide: extra votes stay on the Budgeted slide
     const extra = new Set(opt.extraVotes.map(v => cleanVote(v)).filter(Boolean));
     const withUb = !!opt.withUnbudgeted, isB = c => norm(c.budget) === 'budgeted';
     const completed = new Set(opt.completed);
@@ -300,7 +301,8 @@
 
     const items = control
       .filter(c => norm(c.entity) === ent)
-      .filter(c => ((isB(c) || (withUb && norm(c.budget).startsWith('unbudgeted'))) && !c.special) || extra.has(c.vote))
+      .filter(c => (ubOnly ? (norm(c.budget).startsWith('unbudgeted') && !c.special && !extra.has(c.vote))
+        : (((isB(c) || (withUb && norm(c.budget).startsWith('unbudgeted'))) && !c.special) || extra.has(c.vote))))
       .map(c => Object.assign({}, c, {
         value: c.mpAmt || c.aop,
         tokens: tokens(c.title),
@@ -331,7 +333,7 @@
     items.forEach(i => {
       const deferred = i.track.some(t => t.deferred);
       const cancelled = norm(i.mpStatus) === 'cancelled' || (i.track.length > 0 && i.track.every(t => t.cancelled));
-      const reclass = !withUb && norm(i.budget).startsWith('unbudgeted'); // split layout: unbudgeted staged by progress
+      const reclass = !withUb && !ubOnly && norm(i.budget).startsWith('unbudgeted'); // split layout: unbudgeted staged by progress
       const s = sched[i.vote];
       // Bahau: no PO flag per vote in the tracker match → spend / commitment in the Status Report also counts as PO
       i.spendPO = !!(opt.spendIsPO && s && s.est > 0 && /^(wip|for closure|closed)$/.test(norm(s.status)));
@@ -362,7 +364,7 @@
     const poItems = items.filter(i => (i.stage === 'exec' || i.stage === 'done') && (i.track.some(t => t.po) || i.spendPO));
     return { items, stages, total, po: { count: poItems.length, value: poItems.reduce((a, b) => a + b.value, 0) }, unmatched,
       schedDone: items.filter(i => i.stage === 'done' && i.schedDone), withSchedule: !!(opt.schedule && opt.schedule.length), withUnbudgeted: withUb,
-      notInTracker: items.filter(i => !i.track.length) };
+      notInTracker: items.filter(i => !i.track.length), scope: opt.scope };
   }
 
   // ---------- layout (inches) ----------
@@ -890,7 +892,8 @@
   }
 
   function analyzeLegacy(rows, opt) {
-    opt = Object.assign({ cutoff: 2025, lists: null, budgetedOnly: false, extraVotes: [], tracker: null, prior: null, entity: '' }, opt || {});
+    opt = Object.assign({ cutoff: 2025, lists: null, budgetedOnly: false, unbudgetedOnly: false, extraVotes: [], tracker: null, prior: null, entity: '' }, opt || {});
+    const ubOnly = !!opt.unbudgetedOnly;
     // Bahau: budget label of older votes from the Control List sheet "AOP 20xx CAPEX" (vote + year first, then vote)
     const aop = {};
     (opt.prior || []).forEach(p => {
@@ -900,7 +903,7 @@
     });
     const aopOf = r => aop[norm(r.vote) + '|' + r.year] || aop[norm(r.vote)] || '';
     const cut = opt.cutoff, first = cut - 3;
-    const excluded = [], items = [], other = { closed: 0, cancelled: 0, cVotes: [], unbudgeted: [], special: [], budgetDiff: [], notInList: [] };
+    const excluded = [], items = [], other = { closed: 0, cancelled: 0, cVotes: [], unbudgeted: [], budgeted: [], general: [], special: [], budgetDiff: [], notInList: [] };
     const cl = {}, listYears = Object.keys(opt.lists || {}).map(Number).filter(y => y && y <= cut);
     listYears.sort((a, b) => a - b).forEach(fy => opt.lists[fy].forEach(x => { if (hasVote(x.vote)) cl[norm(x.vote)] = Object.assign({ fy }, x); }));
     const extra = new Set((opt.extraVotes || []).map(norm));
@@ -911,12 +914,16 @@
       if (!hasVote(r.vote) && r.rowNo) return; // Bahau: row no. without vote (never approved)
       if (/^c/i.test(r.vote)) { other.cVotes.push(r.vote); return; } // C-series = 2026 votes
       const k = statKey(r);
-      if (opt.budgetedOnly) {
+      if (opt.budgetedOnly || ubOnly) {
         const c = cl[norm(r.vote)], a = c ? '' : aopOf(r), b = c ? c.budget : a || r.budget || 'Budgeted';
         const why = c && c.special ? 'special' : (!/^budgeted/i.test(b) && !extra.has(norm(r.vote))) ? 'unbudgeted' : '';
         const cb = c ? c.budget : a;
         if (k && cb && r.budget && /^budgeted/i.test(cb) !== /^budgeted/i.test(r.budget)) other.budgetDiff.push(Object.assign({}, r, { ctrlBudget: cb, ctrlSrc: c ? `Control List FY${c.fy}` : 'Control List AOP sheet' }));
-        if (why) { if (k) other[why].push(Object.assign({}, r, { value: r.est, budgetUsed: b, budgetSrc: c ? `Control List FY${c.fy}` : a ? 'Control List AOP sheet' : r.budget ? 'Schedule' : 'tiada label — dianggap Budgeted' })); return; }
+        const mk = () => Object.assign({}, r, { value: r.est, budgetUsed: b, budgetSrc: c ? `Control List FY${c.fy}` : a ? 'Control List AOP sheet' : r.budget ? 'Schedule' : 'tiada label — dianggap Budgeted' });
+        if (why === 'special' || (!ubOnly && why)) { if (k) other[why].push(mk()); return; }
+        if (ubOnly && !why) { if (k) other.budgeted.push(mk()); return; } // shown on the Budgeted slide
+        if (ubOnly && !hasVote(r.vote)) { if (k) other.general.push(mk()); return; } // e.g. 0000 Capex General
+        if (ubOnly) Object.assign(r = Object.assign({}, r), { budgetUsed: b });
         if (k && !c && listYears.includes(r.year)) other.notInList.push(r);
       } else if (k && cl[norm(r.vote)] && cl[norm(r.vote)].special) { other.special.push(Object.assign({}, r, { value: r.est })); }
       if (!k) { const st = norm(r.status); if (st === 'closed') other.closed++; else if (st.startsWith('cancel')) other.cancelled++; return; }
@@ -936,7 +943,7 @@
     };
     const buckets = bucketNames.map(b => Object.assign({ name: b, items: items.filter(i => i.bucket === b) }, summarize(items.filter(i => i.bucket === b))));
     const total = summarize(items);
-    return { items, buckets, total, excluded, other, cutoff: cut, statuses: LSTAT, budgetedOnly: !!opt.budgetedOnly, listYears,
+    return { items, buckets, total, excluded, other, cutoff: cut, statuses: LSTAT, budgetedOnly: !!opt.budgetedOnly && !ubOnly, unbudgetedOnly: ubOnly, listYears,
       withTracker: !!(opt.tracker && opt.tracker.length), trackerDeferred: items.filter(i => i.trackerDeferred) };
   }
 
@@ -962,7 +969,7 @@
     rect(0.4, 1.2, 12.53, 0.36, { fill: COL.navy });
     rect(0.48, 1.25, 0.26, 0.26, { fill: 'FFFFFF' });
     text(0.48, 1.25, 0.26, 0.26, '2', { size: 10, bold: true, color: COL.navy, align: 'center', valign: 'middle' });
-    text(0.85, 1.2, 8.5, 0.36, `${res.budgetedOnly ? 'BUDGETED ' : ''}CAPEX ≤${res.cutoff} NOT YET CLOSED — Spent to date, RM`, { size: 12, bold: true, color: 'FFFFFF', valign: 'middle' });
+    text(0.85, 1.2, 8.5, 0.36, `${res.unbudgetedOnly ? 'UNBUDGETED ' : res.budgetedOnly ? 'BUDGETED ' : ''}CAPEX ≤${res.cutoff} NOT YET CLOSED — Spent to date, RM`, { size: 12, bold: true, color: 'FFFFFF', valign: 'middle' });
     text(9.4, 1.2, 3.45, 0.36, meta.prepared, { size: 9, italic: true, color: 'FFFFFF', align: 'right', valign: 'middle' });
 
     // KPI tiles: who needs to act
@@ -1034,7 +1041,10 @@
     const o = res.other, ub = o.unbudgeted, ubV = ub.reduce((a, b) => a + b.value, 0), gen = ub.find(i => !hasVote(i.vote));
     const yrs = res.listYears.length ? `FY${res.listYears[0]}${res.listYears.length > 1 ? '–FY' + res.listYears[res.listYears.length - 1] : ''}` : '';
     const f1 = `Source: ${meta.schedSrc || 'Finance NSCIPS CAPEX Schedule (MASTER 2026)'}${yrs ? `, cross-checked with Capex Control List ${yrs}` : ''}${res.withTracker ? ' and Procurement CAPEX Tracker' : ''} · Value = Estimated Total Spent to Date (${meta.estCol || 'col. Q'})`;
-    const f2 = res.budgetedOnly
+    const bg = o.budgeted || [], gn = o.general || [];
+    const f2 = res.unbudgetedOnly
+      ? `Unbudgeted CAPEX only (budget flag from Control List${yrs ? ` ${yrs}` : ''}; ${(meta.budgetFrom || 'Schedule') + ' for older votes'}) · Not shown: ${bg.length} budgeted open CAPEX (${fmtRM(bg.reduce((a, b) => a + b.value, 0))}, Budgeted slide)${gn.length ? `, ${gn.map(i => `${i.vote} ${i.title} ${fmtRM(i.value)}`).join(', ')}` : ''}${o.special.length ? `, ${o.special.length} Special Projects` : ''}, C-series votes, ${o.closed} Closed & ${o.cancelled} Cancelled`
+      : res.budgetedOnly
       ? `Budgeted CAPEX only (budget flag from Control List${yrs ? ` ${yrs}` : ''}; ${meta.noBudgetFlag ? 'older votes taken as Budgeted — no flag in Status Report' : (meta.budgetFrom || 'Schedule') + ' for older votes'}) · Not shown: ${ub.length} unbudgeted open CAPEX (${fmtRM(ubV)}${gen ? `, incl. ${gen.vote} ${gen.title} ${fmtRM(gen.value)}` : ''})${o.special.length ? `, ${o.special.length} Special Projects` : ''}, C-series votes, ${o.closed} Closed & ${o.cancelled} Cancelled`
       : `Excludes C-series votes, ${o.closed} Closed & ${o.cancelled} Cancelled`;
     const f3 = [o.notInList.length ? `${o.notInList.map(i => i.vote).join(', ')} shown under vote year as per Schedule (not in Control List)` : '',

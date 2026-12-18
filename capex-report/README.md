@@ -43,4 +43,5 @@ Pilih **Bahau** di bar atas. Slaid sama dengan Perlis; tetapan & fail Tracker/Sc
 - **Entity** = `NSCI NS`.
 - **Bahau CAPEX Project Tracker** tiada lajur Vote No → dipadankan ke vote ikut tajuk (+ tag peralatan & nilai) dengan Control List + Status Report. Semak senarai padanan; betulkan dengan *Padanan Tracker manual* (`teks=vote; teks=-`).
 - **Capex Status Report** (sheet `Summary`) menggantikan NSCIPS Capex Schedule. Status dipetakan: Approved & In Progress → WIP (Transfer Proposed → For Closure/Capitalizing; Transfer Done + baki WIP 0 → Closed); Completed & Closed (COV) → Closed / Capitalizing (ada baki WIP); Awaiting Approval → Pending Approval; Deleted/Deferred/To be deleted/Unutilized → Cancelled. Seksyen *Project Completed / Closed-20xx* & *Deleted* = senarai tahun lepas. Nilai D(ii) = Estimated Total Spent to Date (lajur O).
+- **Budgeted / Unbudgeted = warna baris** Status Report: hijau = Budgeted, pink = Unbudgeted (sepadan dengan Control List). Control List FY2024/FY2025 menang jika di-upload.
 - D(i): spend/komitmen dalam Status Report = ada PO (Execution).

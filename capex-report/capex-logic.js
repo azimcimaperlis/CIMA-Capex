@@ -848,6 +848,9 @@
       if (!raw) continue;
       const gl = String(g('gl') == null ? '' : g('gl')).trim(), rowNo = String(g('vote') == null ? '' : g('vote')).trim();
       const vote = gl ? rowNo : ''; // without GL code the column holds a row no., not a vote
+      // Row colour = budget flag (matches the Control List): green 66FF99 = Budgeted, pink FF99CC = Unbudgeted
+      const cell = ws[XLSX.utils.encode_cell({ r: ref.s.r + i, c: ref.s.c + sh('vote') })], fg = String((cell && cell.s && cell.s.fgColor && cell.s.fgColor.rgb) || '').toUpperCase().slice(-6);
+      const colour = fg === '66FF99' ? 'Budgeted' : fg === 'FF99CC' ? 'Unbudgeted (pink row)' : '';
       const wip = num(g('wip')), rem = [g('remarks'), g('ets')].filter(Boolean).map(x => String(x).trim()).join(' · ');
       let status, details = sec ? '' : raw;
       const st = norm(raw), done = /transfer\b[^·]*\bdone/i.test(rem), propose = /transfer\b[^·]*\bpropos/i.test(rem);
@@ -861,13 +864,14 @@
       else if (/delet|defer|unutili|cancel/.test(st)) status = 'Cancelled';
       else status = raw;
       const row = {
-        status, details, rawStatus: raw, budget: /^0+$/.test(vote) ? 'Unbudgeted (Capex General)' : '', year, vote, rowNo: gl ? '' : rowNo,
+        status, details, rawStatus: raw, budget: /^0+$/.test(vote) ? 'Unbudgeted (Capex General)' : colour, year, vote, rowNo: gl ? '' : rowNo,
         dept: String(g('dept') || '').trim(), title, pic: String(g('pic') || '').trim(),
         appr: num(g('appr')), est: num(g('est')), wip, phase: '', remarks: rem,
       };
       (sec ? sec.rows : main).push(row);
     }
     if (!main.length) throw new Error('Tiada baris CAPEX dijumpai dalam sheet Summary (Capex Status Report).');
+    if (!main.some(r => r.budget && !/^0+$/.test(r.vote))) throw new Error('Warna baris (hijau = Budgeted, pink = Unbudgeted) tidak dapat dibaca daripada sheet Summary — muat semula dengan cellStyles.');
     return { rows: main, asAt, sheet: 'Summary', prev: prev.filter(p => p.rows.length).map(p => ({ sheet: p.sheet, year: p.year, rows: p.rows })), format: 'statusReport' };
   }
 
@@ -902,7 +906,7 @@
         const c = cl[norm(r.vote)], b = c ? c.budget : (r.budget || 'Budgeted'); // no budget flag in the Bahau Status Report
         const why = c && c.special ? 'special' : (!/^budgeted/i.test(b) && !extra.has(norm(r.vote))) ? 'unbudgeted' : '';
         if (k && c && r.budget && /^budgeted/i.test(c.budget) !== /^budgeted/i.test(r.budget)) other.budgetDiff.push(Object.assign({}, r, { ctrlBudget: c.budget }));
-        if (why) { if (k) other[why].push(Object.assign({}, r, { value: r.est, budgetUsed: b, budgetSrc: c ? `Control List FY${c.fy}` : 'Schedule' })); return; }
+        if (why) { if (k) other[why].push(Object.assign({}, r, { value: r.est, budgetUsed: b, budgetSrc: c ? `Control List FY${c.fy}` : r.budget ? 'Schedule' : 'tiada label — dianggap Budgeted' })); return; }
         if (k && !c && listYears.includes(r.year)) other.notInList.push(r);
       } else if (k && cl[norm(r.vote)] && cl[norm(r.vote)].special) { other.special.push(Object.assign({}, r, { value: r.est })); }
       if (!k) { const st = norm(r.status); if (st === 'closed') other.closed++; else if (st.startsWith('cancel')) other.cancelled++; return; }
@@ -1021,7 +1025,7 @@
     const yrs = res.listYears.length ? `FY${res.listYears[0]}${res.listYears.length > 1 ? '–FY' + res.listYears[res.listYears.length - 1] : ''}` : '';
     const f1 = `Source: ${meta.schedSrc || 'Finance NSCIPS CAPEX Schedule (MASTER 2026)'}${yrs ? `, cross-checked with Capex Control List ${yrs}` : ''}${res.withTracker ? ' and Procurement CAPEX Tracker' : ''} · Value = Estimated Total Spent to Date (${meta.estCol || 'col. Q'})`;
     const f2 = res.budgetedOnly
-      ? `Budgeted CAPEX only (budget flag from Control List${yrs ? ` ${yrs}` : ''}; ${meta.noBudgetFlag ? 'older votes taken as Budgeted — no flag in Status Report' : 'Schedule for older votes'}) · Not shown: ${ub.length} unbudgeted open CAPEX (${fmtRM(ubV)}${gen ? `, incl. ${gen.vote} ${gen.title} ${fmtRM(gen.value)}` : ''})${o.special.length ? `, ${o.special.length} Special Projects` : ''}, C-series votes, ${o.closed} Closed & ${o.cancelled} Cancelled`
+      ? `Budgeted CAPEX only (budget flag from Control List${yrs ? ` ${yrs}` : ''}; ${meta.noBudgetFlag ? 'older votes taken as Budgeted — no flag in Status Report' : (meta.budgetFrom || 'Schedule') + ' for older votes'}) · Not shown: ${ub.length} unbudgeted open CAPEX (${fmtRM(ubV)}${gen ? `, incl. ${gen.vote} ${gen.title} ${fmtRM(gen.value)}` : ''})${o.special.length ? `, ${o.special.length} Special Projects` : ''}, C-series votes, ${o.closed} Closed & ${o.cancelled} Cancelled`
       : `Excludes C-series votes, ${o.closed} Closed & ${o.cancelled} Cancelled`;
     const f3 = [o.notInList.length ? `${o.notInList.map(i => i.vote).join(', ')} shown under vote year as per Schedule (not in Control List)` : '',
       res.withTracker ? (res.trackerDeferred.length ? `Deferred in Procurement Tracker: ${res.trackerDeferred.map(i => i.vote).join(', ')}` : `Procurement Tracker: none of these CAPEX deferred / postponed`) : ''].filter(Boolean).join(' · ');

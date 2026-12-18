@@ -218,7 +218,7 @@
         <li><b>Capex Status Report</b> (setara NSCIPS Capex Schedule) → sheet <code>Summary</code>. Lajur: <code>VOTE NO</code> (baris tanpa GL CODE = no. baris, bukan vote), <code>YEAR</code>, <code>CAPEX GENERAL STATUS</code>, <code>APPROVED BUDGET (A)</code>, <code>ESTIMATED TOTAL SPENT TO DATE (E)</code> (lajur O), <code>WIP</code>, <code>PROGRESS / STATUS / REMARKS</code>.</li>
         <li><b>Pemetaan status:</b> Approved &amp; In Progress → WIP (remarks <i>Transfer … Proposed</i> → For Closure · Capitalizing; <i>Transfer … Done</i> + baki WIP 0 → Closed) · Completed &amp; Closed (COV) → Closed (baki WIP 0) atau For Closure · Capitalizing (ada baki WIP) · Awaiting Approval → Pending Approval · Deleted/Deferred, To be deleted, Unutilized → Cancelled. Seksyen bawah <i>Project Completed / Closed-20xx</i> → Closed, <i>Project Deleted/Cancelled/Deferred</i> → Cancelled (setara sheet PS tahun lepas Perlis).</li>
         <li>D(i): CAPEX yang ada spend / komitmen dalam Status Report (WIP / For Closure / Closed) dikira ada PO (Execution) walaupun tiada padanan PO dalam tracker.</li>
-        <li>D(ii): Status Report tiada label Budgeted — label daripada Control List FY2024/FY2025 (jika di-upload); vote lain dianggap Budgeted kecuali <code>0000</code>. Kategori <i>Waiting COV</i> biasanya 0 kerana Status Report tidak membezakan COV belum diterima.</li>
+        <li><b>Budgeted / Unbudgeted = warna baris</b> dalam Status Report: <b>hijau</b> = Budgeted, <b>pink</b> = Unbudgeted (disahkan sepadan 100% dengan Control List FY2026). Control List FY2024/FY2025 (jika di-upload) menang jika berbeza. <code>0000</code> = Unbudgeted. Kategori <i>Waiting COV</i> biasanya 0 kerana Status Report tidak membezakan COV belum diterima.</li>
       </ul>
     </details>
 
@@ -353,7 +353,7 @@
         const pick = sched ? [sched].concat(names.filter(n => /\bps 20\d\d$/i.test(n.trim())))
           : statusRep ? names.filter(n => n.trim().toLowerCase() === 'summary')
           : names.filter(n => /master capex list|^aop 20\d\d capex$/i.test(n.trim()) || ents.some(e => L.isEntitySheet(n, e)));
-        const wb = XLSX.read(buf, Object.assign({ type: 'array', cellDates: true }, pick.length ? { sheets: pick } : {}));
+        const wb = XLSX.read(buf, Object.assign({ type: 'array', cellDates: true, cellStyles: statusRep }, pick.length ? { sheets: pick } : {}));
         const p = L.parseWorkbook(XLSX, wb, { entity: state.opt.entity, fy: L.fyOf(names, f.name), fileName: f.name });
         if (p.kind === 'control') {
           state.controls[p.fy || 0] = { rows: p.rows, prior: p.prior || [], wb, lists: { [state.opt.entity]: p.list || [] }, name: f.name };
@@ -395,7 +395,7 @@
     return out;
   }
   const fmtInfo = () => (D().schedFormat === 'statusReport'
-    ? { schedSrc: 'Finance Capex Status Report (Summary)', estCol: 'col. O', schedName: 'Finance Capex Status Report', schedSheet: 'Summary', prevLabel: 'earlier-year Closed / Deleted lists', noBudgetFlag: true,
+    ? { schedSrc: 'Finance Capex Status Report (Summary)', estCol: 'col. O', schedName: 'Finance Capex Status Report', schedSheet: 'Summary', prevLabel: 'earlier-year Closed / Deleted lists', budgetFrom: 'Status Report row colour (green / pink)',
       sources: 'Finance CAPEX Controllist · Procurement CAPEX Tracking' + (D().schedule ? ' · Finance Capex Status Report' : '') }
     : {});
 

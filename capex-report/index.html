@@ -319,7 +319,7 @@
     const set = (k, ok, txt) => { $('st' + k).textContent = ok ? '✓' : '✗'; $('st' + k).className = ok ? 'ok' : 'no'; $('nm' + k).textContent = txt || 'belum dimuat naik'; };
     const fys = Object.keys(state.controls).map(Number).sort((a, b) => b - a);
     const ent = state.opt.entity;
-    set('Control', fys.length, fys.map(y => `FY${y || '?'}${y === fys[0] ? ' (D(i))' : ''} — ${state.controls[y].rows.filter(r => r.entity.toLowerCase() === ent.toLowerCase()).length || listOf(state.controls[y]).length} CAPEX ${ent}`).join(' · '));
+    set('Control', fys.length, fys.map(y => `FY${y || '?'}${y === fys[0] ? ' (D(i))' : ''} — ${listOf(state.controls[y]).length} CAPEX ${ent}`).join(' · '));
     set('Tracker', !!D().tracker, D().nmTracker);
     set('Schedule', !!D().schedule, D().nmSchedule);
     $('lblSchedule').textContent = PLANTS[plant].schedName;

@@ -1,4 +1,4 @@
-# CAPEX Progress Dashboard — BK Plant
+# CAPEX Progress Dashboard — Perlis (BK) & Bahau
 
 Buka `index.html` (atau link GitHub Pages), upload 2 fail Excel, semak preview, klik **Download PowerPoint**.
 Data diproses dalam browser sahaja — **jangan commit fail Excel ke repo ini (repo public).**
@@ -37,3 +37,10 @@ Upload: Capex Control List **FY2024, FY2025, FY2026** + NSCIPS Capex Schedule + 
 - Tanpa Control List tahun lepas, D(iii) guna Capex Schedule sahaja (Approved Budget, ikut tahun vote).
 
 Download PowerPoint mengandungi semua slaid yang datanya ada (D(i) perlukan fail 1+2; D(ii) & D(iii) perlukan fail 3).
+
+## Plant Bahau (NSCI NS)
+Pilih **Bahau** di bar atas. Slaid sama dengan Perlis; tetapan & fail Tracker/Schedule disimpan berasingan per plant, Capex Control List dikongsi. Fail Tracker/Schedule masuk ke plant ikut formatnya.
+- **Entity** = `NSCI NS`.
+- **Bahau CAPEX Project Tracker** tiada lajur Vote No → dipadankan ke vote ikut tajuk (+ tag peralatan & nilai) dengan Control List + Status Report. Semak senarai padanan; betulkan dengan *Padanan Tracker manual* (`teks=vote; teks=-`).
+- **Capex Status Report** (sheet `Summary`) menggantikan NSCIPS Capex Schedule. Status dipetakan: Approved & In Progress → WIP (Transfer Proposed → For Closure/Capitalizing; Transfer Done + baki WIP 0 → Closed); Completed & Closed (COV) → Closed / Capitalizing (ada baki WIP); Awaiting Approval → Pending Approval; Deleted/Deferred/To be deleted/Unutilized → Cancelled. Seksyen *Project Completed / Closed-20xx* & *Deleted* = senarai tahun lepas. Nilai D(ii) = Estimated Total Spent to Date (lajur O).
+- D(i): spend/komitmen dalam Status Report = ada PO (Execution).

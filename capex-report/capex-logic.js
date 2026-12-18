@@ -125,6 +125,7 @@
       vote: colIndex(h, x => x === 'vote no'), year: colIndex(h, x => x === 'year'), entity: colIndex(h, x => x === 'entity'),
       dept: colIndex(h, x => x === 'department'), title: colIndex(h, x => x === 'capex title'), remarks: colIndex(h, x => x === 'remarks'),
       status: colIndex(h, x => x.startsWith('status progress')), mp: colIndex(h, x => x === 'mp amount'),
+      budget: colIndex(h, x => x.startsWith('budgeted/')),
     };
     const g = (r, k) => (C[k] >= 0 ? r[C[k]] : null);
     const out = [];
@@ -135,7 +136,7 @@
       out.push({
         vote: cleanVote(g(r, 'vote')), year, entity: String(g(r, 'entity') || '').trim(), dept: String(g(r, 'dept') || '').trim(),
         title: String(g(r, 'title') || '').trim(), remarks: String(g(r, 'remarks') || '').trim(), status: String(g(r, 'status') || '').trim(),
-        mp: num(g(r, 'mp')),
+        mp: num(g(r, 'mp')), budget: String(g(r, 'budget') || '').trim(),
       });
     });
     return out;
@@ -889,7 +890,15 @@
   }
 
   function analyzeLegacy(rows, opt) {
-    opt = Object.assign({ cutoff: 2025, lists: null, budgetedOnly: false, extraVotes: [], tracker: null }, opt || {});
+    opt = Object.assign({ cutoff: 2025, lists: null, budgetedOnly: false, extraVotes: [], tracker: null, prior: null, entity: '' }, opt || {});
+    // Bahau: budget label of older votes from the Control List sheet "AOP 20xx CAPEX" (vote + year first, then vote)
+    const aop = {};
+    (opt.prior || []).forEach(p => {
+      if (!p.budget || !hasVote(p.vote) || (opt.entity && norm(p.entity) !== norm(opt.entity))) return;
+      aop[norm(p.vote) + '|' + p.year] = p.budget;
+      const k = norm(p.vote); aop[k] = aop[k] === undefined || aop[k] === p.budget ? p.budget : null; // null = differs by year
+    });
+    const aopOf = r => aop[norm(r.vote) + '|' + r.year] || aop[norm(r.vote)] || '';
     const cut = opt.cutoff, first = cut - 3;
     const excluded = [], items = [], other = { closed: 0, cancelled: 0, cVotes: [], unbudgeted: [], special: [], budgetDiff: [], notInList: [] };
     const cl = {}, listYears = Object.keys(opt.lists || {}).map(Number).filter(y => y && y <= cut);
@@ -903,10 +912,11 @@
       if (/^c/i.test(r.vote)) { other.cVotes.push(r.vote); return; } // C-series = 2026 votes
       const k = statKey(r);
       if (opt.budgetedOnly) {
-        const c = cl[norm(r.vote)], b = c ? c.budget : (r.budget || 'Budgeted'); // no budget flag in the Bahau Status Report
+        const c = cl[norm(r.vote)], a = c ? '' : aopOf(r), b = c ? c.budget : a || r.budget || 'Budgeted';
         const why = c && c.special ? 'special' : (!/^budgeted/i.test(b) && !extra.has(norm(r.vote))) ? 'unbudgeted' : '';
-        if (k && c && r.budget && /^budgeted/i.test(c.budget) !== /^budgeted/i.test(r.budget)) other.budgetDiff.push(Object.assign({}, r, { ctrlBudget: c.budget }));
-        if (why) { if (k) other[why].push(Object.assign({}, r, { value: r.est, budgetUsed: b, budgetSrc: c ? `Control List FY${c.fy}` : r.budget ? 'Schedule' : 'tiada label — dianggap Budgeted' })); return; }
+        const cb = c ? c.budget : a;
+        if (k && cb && r.budget && /^budgeted/i.test(cb) !== /^budgeted/i.test(r.budget)) other.budgetDiff.push(Object.assign({}, r, { ctrlBudget: cb, ctrlSrc: c ? `Control List FY${c.fy}` : 'Control List AOP sheet' }));
+        if (why) { if (k) other[why].push(Object.assign({}, r, { value: r.est, budgetUsed: b, budgetSrc: c ? `Control List FY${c.fy}` : a ? 'Control List AOP sheet' : r.budget ? 'Schedule' : 'tiada label — dianggap Budgeted' })); return; }
         if (k && !c && listYears.includes(r.year)) other.notInList.push(r);
       } else if (k && cl[norm(r.vote)] && cl[norm(r.vote)].special) { other.special.push(Object.assign({}, r, { value: r.est })); }
       if (!k) { const st = norm(r.status); if (st === 'closed') other.closed++; else if (st.startsWith('cancel')) other.cancelled++; return; }

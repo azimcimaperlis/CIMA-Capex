@@ -218,7 +218,7 @@
         <li><b>Capex Status Report</b> (setara NSCIPS Capex Schedule) → sheet <code>Summary</code>. Lajur: <code>VOTE NO</code> (baris tanpa GL CODE = no. baris, bukan vote), <code>YEAR</code>, <code>CAPEX GENERAL STATUS</code>, <code>APPROVED BUDGET (A)</code>, <code>ESTIMATED TOTAL SPENT TO DATE (E)</code> (lajur O), <code>WIP</code>, <code>PROGRESS / STATUS / REMARKS</code>.</li>
         <li><b>Pemetaan status:</b> Approved &amp; In Progress → WIP (remarks <i>Transfer … Proposed</i> → For Closure · Capitalizing; <i>Transfer … Done</i> + baki WIP 0 → Closed) · Completed &amp; Closed (COV) → Closed (baki WIP 0) atau For Closure · Capitalizing (ada baki WIP) · Awaiting Approval → Pending Approval · Deleted/Deferred, To be deleted, Unutilized → Cancelled. Seksyen bawah <i>Project Completed / Closed-20xx</i> → Closed, <i>Project Deleted/Cancelled/Deferred</i> → Cancelled (setara sheet PS tahun lepas Perlis).</li>
         <li>D(i): CAPEX yang ada spend / komitmen dalam Status Report (WIP / For Closure / Closed) dikira ada PO (Execution) walaupun tiada padanan PO dalam tracker.</li>
-        <li><b>Budgeted / Unbudgeted = warna baris</b> dalam Status Report: <b>hijau</b> = Budgeted, <b>pink</b> = Unbudgeted (disahkan sepadan 100% dengan Control List FY2026). Control List FY2024/FY2025 (jika di-upload) menang jika berbeza. <code>0000</code> = Unbudgeted. Kategori <i>Waiting COV</i> biasanya 0 kerana Status Report tidak membezakan COV belum diterima.</li>
+        <li><b>Budgeted / Unbudgeted = warna baris</b> dalam Status Report: <b>hijau</b> = Budgeted, <b>pink</b> = Unbudgeted (sepadan dengan Control List). <b>Keutamaan untuk vote ≤2025:</b> Control List FY2024/FY2025 (sheet NSCI NS, jika di-upload) → sheet <code>AOP 2026 CAPEX</code> dalam Control List FY2026 (lajur Budgeted/ Unbudgeted, ikut vote + tahun) → warna baris. Beza dengan warna disenaraikan sebagai amaran. <code>0000</code> = Unbudgeted. Kategori <i>Waiting COV</i> biasanya 0 kerana Status Report tidak membezakan COV belum diterima.</li>
       </ul>
     </details>
 
@@ -395,7 +395,7 @@
     return out;
   }
   const fmtInfo = () => (D().schedFormat === 'statusReport'
-    ? { schedSrc: 'Finance Capex Status Report (Summary)', estCol: 'col. O', schedName: 'Finance Capex Status Report', schedSheet: 'Summary', prevLabel: 'earlier-year Closed / Deleted lists', budgetFrom: 'Status Report row colour (green / pink)',
+    ? { schedSrc: 'Finance Capex Status Report (Summary)', estCol: 'col. O', schedName: 'Finance Capex Status Report', schedSheet: 'Summary', prevLabel: 'earlier-year Closed / Deleted lists', budgetFrom: 'Control List AOP 2026 CAPEX sheet, else Status Report row colour (green / pink)',
       sources: 'Finance CAPEX Controllist · Procurement CAPEX Tracking' + (D().schedule ? ' · Finance Capex Status Report' : '') }
     : {});
 
@@ -412,7 +412,8 @@
     }
     if (d.schedule) {
       const lists = fyLists();
-      state.res2 = L.analyzeLegacy(d.schedule, { cutoff: 2025, lists, budgetedOnly: true, extraVotes: extra, tracker });
+      state.res2 = L.analyzeLegacy(d.schedule, { cutoff: 2025, lists, budgetedOnly: true, extraVotes: extra, tracker,
+        prior: d.schedFormat === 'statusReport' && ctl ? ctl.prior : null, entity: state.opt.entity });
       state.res3 = L.analyzeMovement(d.schedule, { years: 3, prev: d.schedulePrev, prior: ctl ? ctl.prior : null, entity: state.opt.entity,
         special: control ? control.filter(r => r.special && String(r.entity).trim().toLowerCase() === state.opt.entity.trim().toLowerCase()).map(r => r.vote).filter(Boolean) : null,
         lists, tracker, budgetedOnly: true, extraVotes: extra, schedSheet: d.schedFormat === 'statusReport' ? 'Summary' : 'MASTER ' + (state.opt.asAt.slice(-4) || '') });
@@ -548,7 +549,7 @@
     const o = res.other, lst2 = l => l.map(i => esc(`${i.vote} ${i.title} (${i.year}, ${L.fmtRM(i.value)}${i.budgetSrc ? ', ' + i.budgetUsed + ' — ' + i.budgetSrc : ''})`)).join('; ');
     if (res.budgetedOnly) w.push(`<b>Budgeted sahaja.</b> Unbudgeted dibuang — ${o.unbudgeted.length} CAPEX terbuka, ${L.fmtRM(o.unbudgeted.reduce((a, b) => a + b.value, 0))}: ${lst2(o.unbudgeted)}`);
     if (o.special.length) w.push(`<b>Special Project</b>${res.budgetedOnly ? ' dibuang' : ''}: ${lst2(o.special)}`);
-    if (o.budgetDiff.length) w.push(`<b>Label bajet berbeza</b> (Control List digunakan): ${o.budgetDiff.map(i => esc(`${i.vote}: Schedule ${i.budget} vs Control List ${i.ctrlBudget}`)).join('; ')}`);
+    if (o.budgetDiff.length) w.push(`<b>Label bajet berbeza</b> (Control List digunakan): ${o.budgetDiff.map(i => esc(`${i.vote}: Schedule ${i.budget} vs ${i.ctrlSrc || 'Control List'} ${i.ctrlBudget}`)).join('; ')}`);
     if (o.notInList.length) w.push(`<b>Tiada dalam Control List</b> (dikira ikut YEAR dalam Schedule): ${o.notInList.map(i => esc(`${i.vote} ${i.title} (${i.year})`)).join('; ')}`);
     if (res.withTracker) { const tk = res.items.filter(i => i.tracker); w.push(`<b>Procurement Tracker:</b> ${tk.length} CAPEX ada dalam tracker (${tk.map(i => esc(i.vote)).join(', ') || '-'}); deferred / postponed: ${res.trackerDeferred.map(i => esc(i.vote)).join(', ') || 'tiada'}.`); }
     else w.push('Upload Project Tracker untuk semak PO / deferral.');
